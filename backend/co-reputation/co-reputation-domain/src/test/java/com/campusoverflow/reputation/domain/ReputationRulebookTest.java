@@ -7,6 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigInteger;
+
 class ReputationRulebookTest {
 
     @ParameterizedTest(name = "{0} → {1} 的声誉增量为 {2}")
@@ -30,14 +32,14 @@ class ReputationRulebookTest {
 
     @Test
     void dailyCapLimitsOnlyPositiveVoteGains() {
-        assertThat(ReputationRulebook.applyDailyCap(10, 195)).isEqualTo(5);
-        assertThat(ReputationRulebook.applyDailyCap(10, 200)).isZero();
-        assertThat(ReputationRulebook.applyDailyCap(-2, 500)).isEqualTo(-2);
+        assertThat(ReputationRulebook.applyDailyCap(BigInteger.valueOf(10), BigInteger.valueOf(195))).isEqualTo(BigInteger.valueOf(5));
+        assertThat(ReputationRulebook.applyDailyCap(BigInteger.valueOf(10), BigInteger.valueOf(200))).isZero();
+        assertThat(ReputationRulebook.applyDailyCap(BigInteger.valueOf(-2), BigInteger.valueOf(500))).isEqualTo(BigInteger.valueOf(-2));
     }
 
     @Test
     void teachersStartWithBountyPoints() {
-        assertThat(ReputationRulebook.initialPoints(Role.TEACHER)).isEqualTo(1000);
-        assertThat(ReputationRulebook.initialPoints(Role.STUDENT)).isZero();
+        assertThat(ReputationRulebook.initialPoints(true)).isEqualTo(1000);
+        assertThat(ReputationRulebook.initialPoints(false)).isZero();
     }
 }

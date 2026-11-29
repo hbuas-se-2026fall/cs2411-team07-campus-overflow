@@ -1,5 +1,6 @@
 package com.campusoverflow.reputation.domain;
 
+import com.campusoverflow.shared.domain.BusinessRuleException;
 import java.math.BigInteger;
 import java.util.Objects;
 
@@ -31,15 +32,54 @@ public class ReputationAccount {
         return this;
     }
 
+    public static ReputationAccount open(int a, int b) {
+        return new ReputationAccount(Long.valueOf(a), BigInteger.ZERO, b, 0);
+    }
+
+    public void freezePoints(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_FROZEN_INVALID", "冻结数量不能为负");
+        }
+        if (availablePoints < val) {
+            throw new BusinessRuleException("POINT_FROZEN_NOT_ENOUGH", "可用积分不足，无法冻结");
+        }
+        availablePoints -= val;
+        frozenPoints += val;
+    }
+
+    public void spendFrozen(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_SPEND_INVALID", "消耗数量不能为负");
+        }
+        if (frozenPoints < val) {
+            throw new BusinessRuleException("POINT_SPEND_NOT_ENOUGH", "冻结积分不足，无法消耗");
+        }
+        frozenPoints -= val;
+    }
+
+    public void refundFrozen(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_REFUND_INVALID", "退回数量不能为负");
+        }
+        if (frozenPoints < val) {
+            throw new BusinessRuleException("POINT_REFUND_NOT_ENOUGH", "冻结积分不足，无法退回");
+        }
+        frozenPoints -= val;
+        availablePoints += val;
+    }
+
     public Long userId() {
         return userId;
     }
+
     public BigInteger reputation() {
         return reputation;
     }
+
     public int availablePoints() {
         return availablePoints;
     }
+
     public int frozenPoints() {
         return frozenPoints;
     }
@@ -47,6 +87,7 @@ public class ReputationAccount {
     public Long getUserId() {
         return userId;
     }
+
     public BigInteger getReputation() {
         return reputation;
     }
