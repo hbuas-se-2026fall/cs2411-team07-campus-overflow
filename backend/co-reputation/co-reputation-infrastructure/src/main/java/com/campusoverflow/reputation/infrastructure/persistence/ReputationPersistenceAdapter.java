@@ -13,6 +13,7 @@ import com.campusoverflow.reputation.domain.ReputationAccountRepository;
 import com.campusoverflow.reputation.domain.ReputationReason;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
@@ -68,7 +69,7 @@ public class ReputationPersistenceAdapter
     @Override
     public ReputationAccount save(ReputationAccount a) {
         AccountJpaEntity e = accounts.findById(a.userId()).orElseGet(() -> new AccountJpaEntity(a.userId()));
-        e.setReputation(a.reputation());
+        e.setReputation(a.reputation().intValue());
         e.setAvailablePoints(a.availablePoints());
         e.setFrozenPoints(a.frozenPoints());
         accounts.save(e);
@@ -76,8 +77,12 @@ public class ReputationPersistenceAdapter
     }
 
     private static ReputationAccount toDomain(AccountJpaEntity e) {
-        return ReputationAccount.reconstitute(e.getUserId(), e.getReputation(), e.getAvailablePoints(),
-                e.getFrozenPoints(), e.getVersion());
+        return ReputationAccount.reconstitute(
+                e.getUserId(),
+                BigInteger.valueOf(e.getReputation()),
+                e.getAvailablePoints(),
+                e.getFrozenPoints()
+        );
     }
 
     // ---------------- LedgerRepository ----------------
