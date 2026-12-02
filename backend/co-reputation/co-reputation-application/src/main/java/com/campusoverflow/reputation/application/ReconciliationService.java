@@ -1,19 +1,20 @@
 package com.campusoverflow.reputation.application;
 
+import com.campusoverflow.reputation.api.MismatchView;
 import com.campusoverflow.reputation.domain.LedgerRepository;
 import com.campusoverflow.reputation.domain.ReputationAccount;
 import com.campusoverflow.reputation.domain.ReputationAccountRepository;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 适应度函数 FF-8：对账——每个账户的声誉必须等于其流水之和。 */
 @Service
 public class ReconciliationService {
 
-    public record Mismatch(long userId, int accountReputation, long ledgerSum) {
+    public record Mismatch(long userId, BigInteger accountReputation, BigInteger ledgerSum) {
     }
 
     private final ReputationAccountRepository accounts;
@@ -26,7 +27,25 @@ public class ReconciliationService {
 
     @Transactional(readOnly = true)
     public List<Mismatch> reconcile() {
-        // TODO(S3)：实现 ReconciliationService.reconcile——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReconciliationService.reconcile 尚未实现");
+        List<ReputationAccount> allAccounts = accounts.findAll();
+        Map<Long, Long> userSumMap = ledger.sumByUser();
+
+        List<Mismatch> mismatchList = new ArrayList<>();
+        for (ReputationAccount acc : allAccounts) {
+            Long uid = acc.getUserId();
+            BigInteger ledgerSum = BigInteger.valueOf(userSumMap.getOrDefault(uid, 0L));
+            BigInteger rep = acc.getReputation();
+            if (!rep.equals(ledgerSum)) {
+                mismatchList.add(new Mismatch(uid, rep, ledgerSum));
+            }
+        }
+        return mismatchList;
+    }
+
+    // 转成对外API的DTO
+    public List<MismatchView> reconcileForApi() {
+        return reconcile().stream()
+                .map(m -> new MismatchView(m.userId(), m.accountReputation(), m.ledgerSum()))
+                .toList();
     }
 }
