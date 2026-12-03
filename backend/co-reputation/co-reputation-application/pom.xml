@@ -14,11 +14,6 @@
     <dependencies>
         <dependency>
             <groupId>com.campusoverflow</groupId>
-            <artifactId>co-reputation-infrastructure</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.campusoverflow</groupId>
             <artifactId>co-reputation-api</artifactId>
         </dependency>
         <dependency>
