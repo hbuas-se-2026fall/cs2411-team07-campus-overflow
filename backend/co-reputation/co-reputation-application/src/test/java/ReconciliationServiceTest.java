@@ -1,6 +1,5 @@
 package com.campusoverflow.reputation.application;
 
-import com.campusoverflow.reputation.domain.LedgerEntry;
 import com.campusoverflow.reputation.domain.LedgerRepository;
 import com.campusoverflow.reputation.domain.ReputationAccount;
 import com.campusoverflow.reputation.domain.ReputationAccountRepository;
@@ -12,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -21,6 +21,7 @@ class ReconciliationServiceTest {
 
     @Mock
     private ReputationAccountRepository accountRepository;
+
     @Mock
     private LedgerRepository ledgerRepository;
 
@@ -31,10 +32,9 @@ class ReconciliationServiceTest {
     void reconcile_shouldReturnEmptyWhenMatch() {
         Long uid = 1L;
         ReputationAccount acc = ReputationAccount.create(uid, BigInteger.valueOf(100));
-        LedgerEntry entry = LedgerEntry.create(uid, BigInteger.valueOf(100), "test");
 
         when(accountRepository.findAll()).thenReturn(List.of(acc));
-        when(ledgerRepository.findAll()).thenReturn(List.of(entry));
+        when(ledgerRepository.sumByUser()).thenReturn(Map.of(uid, 100L));
 
         List<ReconciliationService.Mismatch> result = reconciliationService.reconcile();
         assertTrue(result.isEmpty());
@@ -44,10 +44,9 @@ class ReconciliationServiceTest {
     void reconcile_shouldReturnMismatchWhenNotEqual() {
         Long uid = 2L;
         ReputationAccount acc = ReputationAccount.create(uid, BigInteger.valueOf(200));
-        LedgerEntry entry = LedgerEntry.create(uid, BigInteger.valueOf(100), "test");
 
         when(accountRepository.findAll()).thenReturn(List.of(acc));
-        when(ledgerRepository.findAll()).thenReturn(List.of(entry));
+        when(ledgerRepository.sumByUser()).thenReturn(Map.of(uid, 100L));
 
         List<ReconciliationService.Mismatch> result = reconciliationService.reconcile();
         assertEquals(1, result.size());

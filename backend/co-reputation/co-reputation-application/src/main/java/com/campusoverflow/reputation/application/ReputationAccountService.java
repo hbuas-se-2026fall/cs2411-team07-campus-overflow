@@ -1,7 +1,7 @@
 package com.campusoverflow.reputation.application;
 
 import com.campusoverflow.reputation.domain.ReputationAccount;
-import com.campusoverflow.reputation.infrastructure.persistence.ReputationAccountRepository;
+import com.campusoverflow.reputation.domain.ReputationAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
