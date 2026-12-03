@@ -37,3 +37,15 @@ export interface ReputationProfile {
   userId: number; displayName: string; reputation: number; availablePoints?: number; frozenPoints?: number;
   badges: { code: string; name: string; description: string; awardedAt: string }[];
 }
+
+/** 悬赏：OPEN → AWARDED（采纳结算）/ EXPIRED（到期或用发起人自己的回答结算后退款）。 */
+export interface BountyView {
+  id: number; questionId: number; sponsorId: number; sponsorName: string; points: number;
+  status: 'OPEN' | 'AWARDED' | 'EXPIRED';
+  createdAt: string; expiresAt: string; winnerId?: number; answerId?: number;
+}
+
+export interface LedgerEntry {
+  id: number; reason: string; reasonLabel: string; delta: number;
+  refType?: string; refId: number; createdAt: string;
+}

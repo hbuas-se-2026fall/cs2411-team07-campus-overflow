@@ -71,3 +71,29 @@ article h1 { font-size: 24px; margin-bottom: 4px; }
 .plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
+
+/* ---- Sprint 2：悬赏 / 声誉 / 排行榜 ---- */
+.bounty-box { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--brand); border-radius: 8px; background: #f7faff; }
+.bounty-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bounty-points { font-weight: 700; color: var(--brand); }
+.bounty-status { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #eef4fd; color: #275db5; }
+.bounty-status.awarded { background: #eaf7ee; color: var(--accent); }
+.bounty-status.expired { background: #f3f3f3; color: var(--muted); }
+.countdown { font-size: 13px; color: #b26a00; font-variant-numeric: tabular-nums; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 40; }
+.modal { width: 380px; max-width: calc(100vw - 32px); background: #fff; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25); }
+.modal h3 { margin: 0; }
+.modal label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 14px; }
+.modal input { color: var(--fg); font-size: 15px; }
+
+.rep-headline { display: flex; justify-content: space-between; align-items: flex-end; }
+.rep-headline h1 { margin: 0; font-size: 26px; }
+.rep-score { font-size: 22px; color: var(--brand); }
+.badge-wall { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.badge-card { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.badge-name { font-weight: 700; }
+.badge-desc { font-size: 13px; color: var(--muted); }
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.delta-up { color: var(--accent); font-weight: 600; }
+.delta-down { color: var(--danger); font-weight: 600; }
