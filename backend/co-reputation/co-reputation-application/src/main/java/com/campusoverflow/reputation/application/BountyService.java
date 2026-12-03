@@ -30,6 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BountyService {
 
+    /** 单次定时任务最多处理的到期悬赏数量，避免长事务。 */
+    private static final int EXPIRE_BATCH = 100;
+
     private final BountyRepository bounties;
     private final ReputationAccountRepository accounts;
     private final ReputationLedgerService ledgerService;
@@ -52,34 +55,97 @@ public class BountyService {
         this.clock = clock;
     }
 
+    /**
+     * 发起悬赏：查问题 → 校验管理者与问题状态 → 拒绝重复悬赏 → 冻结发起人积分 → 保存并发布 BountyOpened。
+     */
     @Transactional
     public long open(Actor actor, long questionId, int points, int days) {
-        // TODO(S3)：实现 BountyService.open——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：BountyService.open 尚未实现");
+        QuestionRef question = qa.findQuestion(questionId)
+                .orElseThrow(() -> new NotFoundException("REP-4002", "问题不存在或已删除"));
+        boolean questionOpen = !question.deleted() && question.acceptedAnswerId() == null;
+        boolean sponsorManagesCourse = identity.canManageCourse(actor.userId(), question.courseId());
+        if (bounties.findOpenByQuestion(questionId).isPresent()) {
+            throw new ConflictException("REP-2001", "该问题已有进行中的悬赏");
+        }
+        Instant now = clock.instant();
+        Bounty bounty = Bounty.open(questionId, questionOpen, actor, sponsorManagesCourse, points, days, now);
+        ReputationAccount sponsor = accounts.findByUserId(actor.userId())
+                .orElseThrow(() -> new NotFoundException("REP-4001", "声誉账户不存在"));
+        sponsor.freezePoints(points);
+        Bounty saved = bounties.save(bounty);
+        accounts.save(sponsor);
+        events.publish(new BountyOpenedEvent(EventIds.next(), now, saved.id(), questionId, actor.userId(), points,
+                saved.expiresAt()));
+        audit.record("BOUNTY_OPEN", actor.userId(), "BOUNTY", String.valueOf(saved.id()),
+                "questionId=" + questionId + ", points=" + points + ", days=" + days);
+        return saved.id();
     }
 
     /** 由 AnswerAccepted 事件触发（在处理器事务内）。幂等：悬赏已结束则直接返回。 */
     @Transactional(propagation = Propagation.MANDATORY)
     public void settleOnAccept(long questionId, long answerId, long winnerId, String sourceEventId) {
-        // TODO(S3)：实现 BountyService.settleOnAccept——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：BountyService.settleOnAccept 尚未实现");
+        Optional<Bounty> open = bounties.findOpenByQuestion(questionId);
+        if (open.isEmpty()) {
+            // 从未发起、已结算或已到期：重复投递事件时直接跳过（幂等）
+            return;
+        }
+        Bounty bounty = open.get();
+        ReputationAccount sponsor = accounts.findByUserId(bounty.sponsorId())
+                .orElseThrow(() -> new NotFoundException("REP-4001", "声誉账户不存在"));
+        Instant now = clock.instant();
+        if (winnerId == bounty.sponsorId()) {
+            // 自问自答被采纳：不发放悬赏，关闭并退回冻结积分
+            closeAndRefund(bounty, sponsor, now);
+            return;
+        }
+        bounty.award(answerId, winnerId, now);
+        sponsor.spendFrozen(bounty.points());
+        bounties.save(bounty);
+        accounts.save(sponsor);
+        ledgerService.record(winnerId, sourceEventId, ReputationReason.BOUNTY_AWARDED, bounty.points(), "BOUNTY",
+                bounty.id());
+        events.publish(new BountyAwardedEvent(EventIds.next(), now, bounty.id(), questionId, bounty.sponsorId(),
+                winnerId, bounty.points()));
+        audit.record("BOUNTY_AWARDED", winnerId, "BOUNTY", String.valueOf(bounty.id()),
+                "questionId=" + questionId + ", answerId=" + answerId + ", points=" + bounty.points());
     }
 
     /** 到期未采纳的悬赏：关闭并退回冻结积分。由定时任务调用。 */
     @Transactional
     public int expireDue() {
-        // TODO(S3)：实现 BountyService.expireDue——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：BountyService.expireDue 尚未实现");
+        Instant now = clock.instant();
+        List<Bounty> due = bounties.findDue(now, EXPIRE_BATCH);
+        int closed = 0;
+        for (Bounty bounty : due) {
+            Optional<ReputationAccount> sponsor = accounts.findByUserId(bounty.sponsorId());
+            if (sponsor.isEmpty()) {
+                continue;
+            }
+            closeAndRefund(bounty, sponsor.get(), now);
+            closed++;
+        }
+        return closed;
     }
 
     @Transactional(readOnly = true)
     public Optional<BountyView> latest(long questionId) {
-        // TODO(S3)：实现 BountyService.latest——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：BountyService.latest 尚未实现");
+        return bounties.findLatestByQuestion(questionId).map(bounty -> new BountyView(
+                bounty.id(), bounty.questionId(), bounty.sponsorId(),
+                identity.findUser(bounty.sponsorId()).map(UserSummary::displayName)
+                        .orElse("用户" + bounty.sponsorId()),
+                bounty.points(), bounty.status().name(), bounty.createdAt(), bounty.expiresAt(),
+                bounty.winnerId(), bounty.answerId()));
     }
 
+    /** 关闭悬赏并把冻结积分退回发起人可用余额。 */
     private void closeAndRefund(Bounty bounty, ReputationAccount sponsor, Instant now) {
-        // TODO(S3)：实现 BountyService.closeAndRefund——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：BountyService.closeAndRefund 尚未实现");
+        bounty.close(now);
+        sponsor.refundFrozen(bounty.points());
+        bounties.save(bounty);
+        accounts.save(sponsor);
+        events.publish(new BountyClosedEvent(EventIds.next(), now, bounty.id(), bounty.questionId(),
+                bounty.sponsorId(), bounty.points()));
+        audit.record("BOUNTY_CLOSED", bounty.sponsorId(), "BOUNTY", String.valueOf(bounty.id()),
+                "refunded=" + bounty.points());
     }
 }
