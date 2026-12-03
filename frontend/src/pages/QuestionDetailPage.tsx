@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { friendlyError } from '../errors';
-import type { QuestionDetail } from '../types';
+import type { BountyView, QuestionDetail } from '../types';
 
 export function QuestionDetailPage() {
   const { id } = useParams();
@@ -19,21 +19,60 @@ export function QuestionDetailPage() {
   // 问题编辑态
   const [editingQuestion, setEditingQuestion] = useState(false);
   const [questionDraft, setQuestionDraft] = useState({ title: '', body: '', tags: '' });
+  // 悬赏：当前悬赏、对话框表单与倒计时时钟
+  const [bounty, setBounty] = useState<BountyView | null>(null);
+  const [bountyDialogOpen, setBountyDialogOpen] = useState(false);
+  const [bountyForm, setBountyForm] = useState({ points: 50, days: 7 });
+  const [bountyError, setBountyError] = useState('');
+  const [bountySaving, setBountySaving] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
 
   const load = useCallback(() => {
     api.question(questionId).then(setQ).catch((e) => setError(friendlyError(e)));
   }, [questionId]);
 
+  const loadBounty = useCallback(() => {
+    api.bountyLatest(questionId).then(setBounty).catch(() => setBounty(null));
+  }, [questionId]);
+
   useEffect(() => {
     load();
+    loadBounty();
     api.related(questionId).then(setRelated).catch(() => undefined);
-  }, [load, questionId]);
+  }, [load, loadBounty, questionId]);
+
+  // 悬赏进行中时每秒刷新倒计时（组件卸载或悬赏结束时清理定时器）
+  useEffect(() => {
+    if (!bounty || bounty.status !== 'OPEN') return;
+    const timer = setInterval(() => setNowTs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [bounty]);
 
   const act = (fn: () => Promise<unknown>) => fn().then(load).catch((e) => setError(friendlyError(e)));
 
   if (!q) return <p className="muted">{error || '加载中…'}</p>;
 
   const canManage = q.permissions.canManage;
+
+  const openBounty = () => {
+    if (bountyForm.points < 10 || bountyForm.points > 500) {
+      setBountyError('悬赏积分必须在 10–500 之间');
+      return;
+    }
+    if (bountyForm.days < 1 || bountyForm.days > 14) {
+      setBountyError('悬赏期限必须在 1–14 天之间');
+      return;
+    }
+    setBountySaving(true);
+    api.bounty(q.id, bountyForm.points, bountyForm.days)
+      .then(() => {
+        setBountyDialogOpen(false);
+        setBountyError('');
+        loadBounty();
+      })
+      .catch((e) => setBountyError(friendlyError(e)))
+      .finally(() => setBountySaving(false));
+  };
 
   return (
     <div className="layout">
@@ -75,7 +114,9 @@ export function QuestionDetailPage() {
           <>
             <h1>{q.title}</h1>
             <p className="muted">
-              {q.author.displayName} · {new Date(q.createdAt).toLocaleString('zh-CN')} · {q.viewCount} 次浏览
+              <Link to={`/users/${q.author.id}/reputation`}>{q.author.displayName}</Link>
+              {q.author.verified && <span className="verified" title="已认证">✔</span>}
+              · {new Date(q.createdAt).toLocaleString('zh-CN')} · {q.viewCount} 次浏览
               {q.course && <> · 课程 {q.course.name}</>}
             </p>
             {(q.permissions.canEdit || q.permissions.canDelete) && (
@@ -109,13 +150,12 @@ export function QuestionDetailPage() {
             <div dangerouslySetInnerHTML={{ __html: q.bodyHtml }} />
             <div className="tagrow">{q.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
             <CommentList comments={q.comments} targetType="QUESTION" targetId={q.id} onDone={load} canComment={!!me} />
-            {canManage && (
-              <button className="link" onClick={() => {
-                const points = Number(prompt('悬赏积分（10–500）', '50'));
-                if (points) act(() => api.bounty(q.id, points, 7));
-              }}>发起悬赏
-              </button>
-            )}
+            <BountyPanel
+              bounty={bounty}
+              canManage={canManage}
+              now={nowTs}
+              onOpen={() => { setBountyError(''); setBountyDialogOpen(true); }}
+            />
           </div>
         </div>
 
@@ -145,7 +185,7 @@ export function QuestionDetailPage() {
                 <div dangerouslySetInnerHTML={{ __html: a.bodyHtml }} />
               )}
               <p className="muted">
-                {a.author.displayName}
+                <Link to={`/users/${a.author.id}/reputation`}>{a.author.displayName}</Link>
                 {a.endorsedBy && <span className="endorsed">教师认证 · {a.endorsedBy.displayName}</span>}
                 · {new Date(a.createdAt).toLocaleString('zh-CN')}
               </p>
@@ -182,6 +222,47 @@ export function QuestionDetailPage() {
           </section>
         ) : <p className="muted"><Link to="/login">登录</Link>后可以回答与投票。</p>}
         {error && <p className="error">{error}</p>}
+
+        {/* 悬赏对话框：替代 window.prompt()，带范围校验与积分冻结说明 */}
+        {bountyDialogOpen && (
+          <div className="modal-backdrop" onClick={() => { if (!bountySaving) setBountyDialogOpen(false); }}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <h3>发起悬赏</h3>
+              <label>
+                悬赏积分（10–500）
+                <input
+                  type="number"
+                  min={10}
+                  max={500}
+                  step={10}
+                  value={bountyForm.points}
+                  onChange={(e) => setBountyForm({ ...bountyForm, points: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                悬赏期限（1–14 天）
+                <input
+                  type="number"
+                  min={1}
+                  max={14}
+                  value={bountyForm.days}
+                  onChange={(e) => setBountyForm({ ...bountyForm, days: Number(e.target.value) })}
+                />
+              </label>
+              <p className="muted">
+                发起后立即冻结 {Number.isFinite(bountyForm.points) ? bountyForm.points : 0} 积分；
+                采纳他人回答后自动结算给回答者，到期未采纳则自动退回。
+              </p>
+              {bountyError && <p className="error">{bountyError}</p>}
+              <div className="actions">
+                <button className="primary" disabled={bountySaving} onClick={openBounty}>
+                  {bountySaving ? '提交中…' : '确认发起'}
+                </button>
+                <button className="link" disabled={bountySaving} onClick={() => setBountyDialogOpen(false)}>取消</button>
+              </div>
+            </div>
+          </div>
+        )}
       </article>
 
       <aside>
@@ -236,6 +317,58 @@ function CommentList({ comments, targetType, targetId, onDone, canComment }: {
         </div>
       ) : <button className="link" onClick={() => setOpen(true)}>添加评论</button>)}
       {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
+
+const BOUNTY_STATUS_LABELS: Record<BountyView['status'], string> = {
+  OPEN: '进行中',
+  AWARDED: '已结算',
+  EXPIRED: '已结束',
+};
+
+/** 距离到期时间文本：按天/时/分/秒逐级展示。 */
+function remainingText(expiresAt: string, now: number): string {
+  const ms = new Date(expiresAt).getTime() - now;
+  if (ms <= 0) return '已到期，等待自动退款';
+  const days = Math.floor(ms / 86_400_000);
+  const hours = Math.floor((ms % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((ms % 3_600_000) / 60_000);
+  const seconds = Math.floor((ms % 60_000) / 1000);
+  if (days > 0) return `剩余 ${days} 天 ${hours} 时`;
+  if (hours > 0) return `剩余 ${hours} 时 ${minutes} 分 ${seconds} 秒`;
+  return `剩余 ${minutes} 分 ${seconds} 秒`;
+}
+
+/** 问题详情页的悬赏区域：状态、倒计时与“发起悬赏”入口。 */
+function BountyPanel({ bounty, canManage, now, onOpen }: {
+  bounty: BountyView | null;
+  canManage: boolean;
+  now: number;
+  onOpen: () => void;
+}) {
+  if (!bounty && !canManage) return null;
+  // 同一问题同一时间只允许一个进行中的悬赏：已结束时可以再次发起
+  const canOpenNew = canManage && (!bounty || bounty.status !== 'OPEN');
+  return (
+    <div className="bounty-box">
+      {bounty ? (
+        <>
+          <div className="bounty-head">
+            <span className="bounty-points">悬赏 {bounty.points} 分</span>
+            <span className={`bounty-status ${bounty.status.toLowerCase()}`}>{BOUNTY_STATUS_LABELS[bounty.status]}</span>
+            {bounty.status === 'OPEN' && (
+              <span className="countdown" title="每秒钟刷新">⏳ {remainingText(bounty.expiresAt, now)}</span>
+            )}
+          </div>
+          <p className="muted">
+            发起人 {bounty.sponsorName} · 截止 {new Date(bounty.expiresAt).toLocaleString('zh-CN')}
+            {bounty.status === 'AWARDED' && bounty.winnerId ? ` · 已由用户 #${bounty.winnerId} 赢得` : ''}
+            {bounty.status === 'EXPIRED' ? ' · 冻结积分已退回发起人' : ''}
+          </p>
+        </>
+      ) : <p className="muted">这个问题还没有悬赏，采纳他人回答即可获得额外积分。</p>}
+      {canOpenNew && <button className="link" onClick={onOpen}>发起悬赏</button>}
     </div>
   );
 }
