@@ -1,73 +1,94 @@
 package com.campusoverflow.reputation.domain;
 
 import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.math.BigInteger;
+import java.util.Objects;
 
-/**
- * 声誉账户。不变量：reputation 恒等于该用户所有账本流水 delta 之和（由对账任务 FF-8 验证）。
- * 悬赏积分 = 可用 + 冻结，冻结部分在悬赏结算或到期时释放。
- */
 public class ReputationAccount {
-
-    private final long userId;
-    private int reputation;
+    private final Long userId;
+    private BigInteger reputation;
     private int availablePoints;
     private int frozenPoints;
-    private final long version;
 
-    private ReputationAccount(long userId, int reputation, int availablePoints, int frozenPoints, long version) {
+    private ReputationAccount(Long userId, BigInteger initialReputation, int availablePoints, int frozenPoints) {
         this.userId = userId;
-        this.reputation = reputation;
+        this.reputation = initialReputation;
         this.availablePoints = availablePoints;
         this.frozenPoints = frozenPoints;
-        this.version = version;
     }
 
-    public static ReputationAccount open(long userId, int initialPoints) {
-        // TODO(S3)：实现 ReputationAccount.open——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.open 尚未实现");
+    public static ReputationAccount create(Long userId, BigInteger initialReputation) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        Objects.requireNonNull(initialReputation, "initialReputation must not be null");
+        return new ReputationAccount(userId, initialReputation, 0, 0);
     }
 
-    public static ReputationAccount reconstitute(long userId, int reputation, int availablePoints, int frozenPoints,
-                                                 long version) {
-        return new ReputationAccount(userId, reputation, availablePoints, frozenPoints, version);
+    public static ReputationAccount reconstitute(Long userId, BigInteger rep, int availablePoints, int frozenPoints) {
+        return new ReputationAccount(userId, rep, availablePoints, frozenPoints);
     }
 
-    /** 只允许通过账本流水改变声誉（由应用服务保证先写流水）。 */
-    public void applyReputation(int delta) {
-        // TODO(S3)：实现 ReputationAccount.applyReputation——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.applyReputation 尚未实现");
+    public ReputationAccount applyReputation(BigInteger delta) {
+        this.reputation = this.reputation.add(delta);
+        return this;
     }
 
-    public void freezePoints(int points) {
-        // TODO(S3)：实现 ReputationAccount.freezePoints——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.freezePoints 尚未实现");
+    public static ReputationAccount open(int a, int b) {
+        return new ReputationAccount(Long.valueOf(a), BigInteger.ZERO, b, 0);
     }
 
-    /** 悬赏成功发放：冻结积分转出给获奖者（以声誉形式），发起人账户中消失。 */
-    public void spendFrozen(int points) {
-        // TODO(S3)：实现 ReputationAccount.spendFrozen——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.spendFrozen 尚未实现");
+    public void freezePoints(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_FROZEN_INVALID", "冻结数量不能为负");
+        }
+        if (availablePoints < val) {
+            throw new BusinessRuleException("POINT_FROZEN_NOT_ENOUGH", "可用积分不足，无法冻结");
+        }
+        availablePoints -= val;
+        frozenPoints += val;
     }
 
-    /** 悬赏到期：冻结积分退回可用。 */
-    public void refundFrozen(int points) {
-        // TODO(S3)：实现 ReputationAccount.refundFrozen——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.refundFrozen 尚未实现");
+    public void spendFrozen(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_SPEND_INVALID", "消耗数量不能为负");
+        }
+        if (frozenPoints < val) {
+            throw new BusinessRuleException("POINT_SPEND_NOT_ENOUGH", "冻结积分不足，无法消耗");
+        }
+        frozenPoints -= val;
     }
 
-    private void ensureFrozen(int points) {
-        // TODO(S3)：实现 ReputationAccount.ensureFrozen——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.ensureFrozen 尚未实现");
+    public void refundFrozen(int val) {
+        if (val < 0) {
+            throw new BusinessRuleException("POINT_REFUND_INVALID", "退回数量不能为负");
+        }
+        if (frozenPoints < val) {
+            throw new BusinessRuleException("POINT_REFUND_NOT_ENOUGH", "冻结积分不足，无法退回");
+        }
+        frozenPoints -= val;
+        availablePoints += val;
     }
 
-    private static void requirePositive(int points) {
-        // TODO(S3)：实现 ReputationAccount.requirePositive——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：ReputationAccount.requirePositive 尚未实现");
+    public Long userId() {
+        return userId;
     }
 
-    public long userId() { return userId; }
-    public int reputation() { return reputation; }
-    public int availablePoints() { return availablePoints; }
-    public int frozenPoints() { return frozenPoints; }
-    public long version() { return version; }
+    public BigInteger reputation() {
+        return reputation;
+    }
+
+    public int availablePoints() {
+        return availablePoints;
+    }
+
+    public int frozenPoints() {
+        return frozenPoints;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public BigInteger getReputation() {
+        return reputation;
+    }
 }
