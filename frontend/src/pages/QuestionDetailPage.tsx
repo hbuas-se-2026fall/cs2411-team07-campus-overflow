@@ -3,14 +3,18 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { friendlyError } from '../errors';
-import type { BountyView, QuestionDetail } from '../types';
+import { MarkdownEditor } from '../components/MarkdownEditor';
+import { SkeletonDetail } from '../components/Skeleton';
+import { renderMentionText } from '../markdown';
+import type { BountyView, QuestionDetail, RelatedQuestion } from '../types';
 
 export function QuestionDetailPage() {
   const { id } = useParams();
   const questionId = Number(id);
   const { me } = useAuth();
   const [q, setQ] = useState<QuestionDetail | null>(null);
-  const [related, setRelated] = useState<{ id: number; title: string }[]>([]);
+  const [related, setRelated] = useState<RelatedQuestion[]>([]);
+  const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   // 回答编辑态：正在编辑的回答 id 与草稿
@@ -28,7 +32,10 @@ export function QuestionDetailPage() {
   const [nowTs, setNowTs] = useState(() => Date.now());
 
   const load = useCallback(() => {
-    api.question(questionId).then(setQ).catch((e) => setError(friendlyError(e)));
+    setLoading(true);
+    api.question(questionId)
+      .then((detail) => { setQ(detail); setLoading(false); })
+      .catch((e) => { setError(friendlyError(e)); setLoading(false); });
   }, [questionId]);
 
   const loadBounty = useCallback(() => {
@@ -50,7 +57,21 @@ export function QuestionDetailPage() {
 
   const act = (fn: () => Promise<unknown>) => fn().then(load).catch((e) => setError(friendlyError(e)));
 
-  if (!q) return <p className="muted">{error || '加载中…'}</p>;
+  if (!q) {
+    if (loading) {
+      return (
+        <div className="layout">
+          <article><SkeletonDetail /></article>
+        </div>
+      );
+    }
+    return (
+      <p className="error">
+        {error || '问题加载失败'}
+        <button className="link" onClick={load}>重试</button>
+      </p>
+    );
+  }
 
   const canManage = q.permissions.canManage;
 
@@ -86,10 +107,10 @@ export function QuestionDetailPage() {
               onChange={(e) => setQuestionDraft({ ...questionDraft, title: e.target.value })}
               placeholder="标题（10–150 字）"
             />
-            <textarea
+            <MarkdownEditor
               rows={8}
               value={questionDraft.body}
-              onChange={(e) => setQuestionDraft({ ...questionDraft, body: e.target.value })}
+              onChange={(body) => setQuestionDraft({ ...questionDraft, body })}
             />
             <input
               value={questionDraft.tags}
@@ -171,7 +192,12 @@ export function QuestionDetailPage() {
             <div className="body">
               {editingId === a.id ? (
                 <div className="answer-form">
-                  <textarea rows={6} value={editDraft} onChange={(e) => setEditDraft(e.target.value)} />
+                  <MarkdownEditor
+                    rows={6}
+                    value={editDraft}
+                    onChange={setEditDraft}
+                    placeholder="修改回答内容，支持 Markdown 与 Java/SQL 代码块"
+                  />
                   <div className="actions">
                     <button className="primary" onClick={() => act(async () => {
                       await api.editAnswer(a.id, editDraft);
@@ -212,8 +238,13 @@ export function QuestionDetailPage() {
         {me ? (
           <section className="answer-form">
             <h3>写回答</h3>
-            <textarea rows={8} value={draft} onChange={(e) => setDraft(e.target.value)}
-                      placeholder="支持 Markdown，代码请使用 ``` 包裹" />
+            <MarkdownEditor
+              rows={8}
+              value={draft}
+              onChange={setDraft}
+              placeholder="支持 Markdown：```java 代码块```、**粗体**、> 引用；右侧实时预览"
+            />
+            <p className="muted md-hint">提示：代码块标注语言（java / sql / bash）才会高亮；在评论里用 @昵称 可以提醒对方。</p>
             <button className="primary" onClick={() => act(async () => {
               await api.answer(q.id, draft);
               setDraft('');
@@ -267,9 +298,21 @@ export function QuestionDetailPage() {
 
       <aside>
         <h3>相关问题</h3>
-        <ul className="plain">
-          {related.map((r) => <li key={r.id}><Link to={`/questions/${r.id}`}>{r.title}</Link></li>)}
-          {related.length === 0 && <li className="muted">暂无</li>}
+        <ul className="plain related-list">
+          {related.map((r) => (
+            <li key={r.id}>
+              <Link to={`/questions/${r.id}`}>{r.title}</Link>
+              <div className="related-meta">
+                <span className={`similarity ${r.similarity >= 0.5 ? 'high' : ''}`}>
+                  相似度 {Math.round(r.similarity * 100)}%
+                </span>
+                <span className="muted">
+                  {r.answerCount} 回答{r.accepted ? ' · 已解决' : ''}
+                </span>
+              </div>
+            </li>
+          ))}
+          {related.length === 0 && <li className="muted">暂无（问题标签为空或没有相同标签的提问）</li>}
         </ul>
       </aside>
     </div>
@@ -296,7 +339,7 @@ function CommentList({ comments, targetType, targetId, onDone, canComment }: {
     <div className="comments">
       {comments.map((c) => (
         <div className="comment" key={c.id} style={c.parentId ? { marginLeft: '1.5rem' } : undefined}>
-          <span>{c.body}</span>
+          <span dangerouslySetInnerHTML={{ __html: renderMentionText(c.body) }} />
           <span className="muted"> — {c.author.displayName}</span>
           {/* 只允许对一级评论回复：二级回复不能再挂子回复（后端 QA-0403 兜底） */}
           {canComment && !c.parentId && (

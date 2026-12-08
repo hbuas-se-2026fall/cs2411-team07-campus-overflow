@@ -11,7 +11,10 @@ export interface Me {
 
 export interface QuestionSummary {
   id: number; title: string; excerpt: string; tags: string[]; courseId?: number;
-  author: Author; score: number; answerCount: number; viewCount: number; accepted: boolean; createdAt: string;
+  author: Author; score: number; answerCount: number;
+  /** 搜索结果（Discovery 读模型）不返回浏览数，列表页按需降级显示 */
+  viewCount?: number;
+  accepted: boolean; createdAt: string;
 }
 
 export interface Comment { id: number; author: Author; parentId?: number; body: string; createdAt: string }
@@ -31,8 +34,18 @@ export interface QuestionDetail {
 }
 
 export interface SearchResult extends QuestionSummary { bountyOpen: boolean }
+
+/** 相关问题：similarity 由后端按标签 Jaccard 相似度算好，前端只做展示。 */
+export interface RelatedQuestion {
+  id: number; title: string; answerCount: number; accepted: boolean; similarity: number;
+}
 export interface LeaderboardEntry { rank: number; userId: number; displayName: string; verified: boolean; score: number }
-export interface Notification { id: number; type: string; title: string; link: string; read: boolean; createdAt: string }
+export type NotificationType =
+  | 'ANSWER_RECEIVED' | 'ANSWER_ACCEPTED' | 'ANSWER_ENDORSED' | 'MENTIONED' | 'BOUNTY_AWARDED' | 'BADGE_AWARDED';
+
+export interface Notification {
+  id: number; type: NotificationType | string; title: string; link: string; read: boolean; createdAt: string;
+}
 export interface ReputationProfile {
   userId: number; displayName: string; reputation: number; availablePoints?: number; frozenPoints?: number;
   badges: { code: string; name: string; description: string; awardedAt: string }[];
