@@ -20,7 +20,7 @@ function Header() {
     if (!me) return;
     const load = () => api.unreadCount().then((r) => setUnread(r.count)).catch(() => undefined);
     load();
-    const timer = setInterval(load, 30_000);
+    const timer = setInterval(load, 5_000);
     return () => clearInterval(timer);
   }, [me]);
 

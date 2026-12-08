@@ -10,6 +10,7 @@ import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
 import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
+import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -85,9 +86,21 @@ public class NotificationProjector {
         notify(e.winnerId(), NotificationType.BOUNTY_AWARDED, title, questionLink(e.questionId()), e.eventId());
     }
 
+    /** 徽章由声誉上下文授予，这里只负责通知本人；跳转到个人声誉页。 */
+    @EventListener
+    @Transactional
+    public void on(BadgeAwardedEvent e) {
+        String title = String.format("获得新徽章「%s」", e.badgeName());
+        notify(e.userId(), NotificationType.BADGE_AWARDED, title, reputationLink(e.userId()), e.eventId());
+    }
+
     /** 通知点击后跳转到对应问题详情页，和前端路由 /questions/:id 保持一致。 */
     private static String questionLink(long questionId) {
         return "/questions/" + questionId;
+    }
+
+    private static String reputationLink(long userId) {
+        return "/users/" + userId + "/reputation";
     }
 
     private void notify(long recipientId,

@@ -32,8 +32,13 @@ public class ReputationAccount {
         return this;
     }
 
-    public static ReputationAccount open(int a, int b) {
-        return new ReputationAccount(Long.valueOf(a), BigInteger.ZERO, b, 0);
+    /** 开户：声誉 0，可用积分 = initialPoints（教师 1000 / 学生 0），冻结 0。 */
+    public static ReputationAccount open(Long userId, int initialPoints) {
+        Objects.requireNonNull(userId, "userId must not be null");
+        if (initialPoints < 0) {
+            throw new BusinessRuleException("REP-1006", "初始积分不能为负");
+        }
+        return new ReputationAccount(userId, BigInteger.ZERO, initialPoints, 0);
     }
 
     public void freezePoints(int val) {

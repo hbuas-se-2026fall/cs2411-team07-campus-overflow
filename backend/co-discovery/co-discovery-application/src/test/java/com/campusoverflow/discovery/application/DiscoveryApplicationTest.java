@@ -12,6 +12,7 @@ import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
+import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.domain.NotFoundException;
@@ -161,6 +162,22 @@ class DiscoveryApplicationTest {
     // ---------- 通知中心：列表、未读数、批量已读 ----------
 
     @Test
+    @DisplayName("获得徽章后本人收到 BADGE_AWARDED 通知，重复投递只发一条")
+    void badgeAwardedNotifiesOwnerOnce() {
+        BadgeAwardedEvent event = new BadgeAwardedEvent("evt-badge", NOW, hong.userId(),
+                "FIRST_ACCEPTED", "初露锋芒");
+
+        projector.on(event);
+        projector.on(event);
+
+        assertThat(notifications.countUnread(hong.userId())).isEqualTo(1);
+        NotificationView view = service.list(hong, new PageRequest(1, 10)).items().get(0);
+        assertThat(view.type()).isEqualTo(NotificationType.BADGE_AWARDED.name());
+        assertThat(view.title()).contains("初露锋芒");
+        assertThat(view.link()).isEqualTo("/users/" + hong.userId() + "/reputation");
+    }
+
+    @Test
     @DisplayName("通知列表只返回本人的通知，按 id 倒序")
     void listOnlyOwnNotifications() {
         projector.on(new BountyAwardedEvent("evt-6", NOW, 900L, 100L, ming.userId(), hong.userId(), 50));
@@ -218,11 +235,6 @@ class DiscoveryApplicationTest {
 
         @Override
         public boolean exists(String sourceEventId, long recipientId) {
-            return existsBySourceEventIdAndRecipientId(sourceEventId, recipientId);
-        }
-
-        @Override
-        public boolean existsBySourceEventIdAndRecipientId(String sourceEventId, long recipientId) {
             return store.values().stream()
                     .anyMatch(n -> n.sourceEventId().equals(sourceEventId) && n.recipientId() == recipientId);
         }

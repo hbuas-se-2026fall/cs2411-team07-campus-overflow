@@ -15,8 +15,8 @@ export function NotificationsPage() {
       <button onClick={() => api.readAll().then(load)}>全部标记为已读</button>
       <ul className="plain">
         {items.map((n) => (
-          <li key={n.id} className={n.read ? 'muted' : ''}>
-            <Link to={n.link.replace(/^\//, '/')}>{n.title}</Link>
+          <li key={n.id}>
+            <Link className={n.read ? 'muted' : ''} to={n.link.replace(/^\//, '/')}>{n.title}</Link>
             <span className="muted"> · {new Date(n.createdAt).toLocaleString('zh-CN')}</span>
           </li>
         ))}
