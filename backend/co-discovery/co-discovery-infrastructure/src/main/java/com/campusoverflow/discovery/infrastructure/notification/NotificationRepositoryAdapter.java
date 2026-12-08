@@ -65,9 +65,4 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
                 e.getTitle(), e.getLink(), e.getSourceEventId(), e.isRead(), e.getCreatedAt());
     }
 
-    @Override
-    public boolean existsBySourceEventIdAndRecipientId(String sourceEventId, long recipientId) {
-        return jpa.existsBySourceEventIdAndRecipientId(sourceEventId, recipientId);
-    }
-
 }

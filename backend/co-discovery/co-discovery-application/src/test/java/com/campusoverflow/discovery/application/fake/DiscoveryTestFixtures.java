@@ -262,12 +262,6 @@ public final class DiscoveryTestFixtures {
                     .anyMatch(n -> n.sourceEventId().equals(sourceEventId) && n.recipientId() == recipientId);
         }
 
-        /** 与 {@link #exists(String, long)} 等价，保留两个方法名以兼容领域接口的两套命名。 */
-        @Override
-        public boolean existsBySourceEventIdAndRecipientId(String sourceEventId, long recipientId) {
-            return exists(sourceEventId, recipientId);
-        }
-
         @Override
         public Notification save(Notification notification) {
             if (notification.id() == null) {
