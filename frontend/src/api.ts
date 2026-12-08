@@ -1,6 +1,6 @@
 import type {
   BountyView, LeaderboardEntry, LedgerEntry, Me, Notification, Page, QuestionDetail, QuestionSummary,
-  ReputationProfile, SearchResult,
+  RelatedQuestion, ReputationProfile, SearchResult,
 } from './types';
 
 /** 后端以 RFC 9457 Problem Details 返回错误，这里统一转成带业务码的异常。 */
@@ -48,8 +48,8 @@ export const api = {
   logout: () => request<void>('POST', '/v1/auth/logout'),
   me: () => get<Me>('/v1/auth/me'),
 
-  questions: (page = 1, courseId?: number) =>
-    get<Page<QuestionSummary>>(`/v1/questions?page=${page}${courseId ? `&courseId=${courseId}` : ''}`),
+  questions: (page = 1, courseId?: number, size = 20) =>
+    get<Page<QuestionSummary>>(`/v1/questions?page=${page}&size=${size}${courseId ? `&courseId=${courseId}` : ''}`),
   question: (id: number) => get<QuestionDetail>(`/v1/questions/${id}`),
   ask: (body: { courseId?: number; title: string; body: string; tags: string[] }) =>
     request<{ id: number }>('POST', '/v1/questions', body),
@@ -68,15 +68,19 @@ export const api = {
   comment: (targetType: 'QUESTION' | 'ANSWER', targetId: number, body: string, parentId?: number) =>
     request<{ id: number }>('POST', '/v1/comments', { targetType, targetId, body, parentId }),
 
-  search: (q: string, params: { tag?: string; sort?: string; unanswered?: boolean; page?: number } = {}) => {
-    const search = new URLSearchParams({ q, page: String(params.page ?? 1) });
+  search: (q: string, params: {
+    tag?: string; sort?: string; unanswered?: boolean; bounty?: boolean; courseId?: number; page?: number; size?: number;
+  } = {}) => {
+    const search = new URLSearchParams({ q, page: String(params.page ?? 1), size: String(params.size ?? 20) });
     if (params.tag) search.set('tag', params.tag);
     if (params.sort) search.set('sort', params.sort);
     if (params.unanswered) search.set('unanswered', 'true');
+    if (params.bounty) search.set('bounty', 'true');
+    if (params.courseId) search.set('courseId', String(params.courseId));
     return get<Page<SearchResult>>(`/v1/search/questions?${search}`);
   },
-  related: (questionId: number) =>
-    get<{ id: number; title: string; answerCount: number; accepted: boolean }[]>(`/v1/questions/${questionId}/related`),
+  related: (questionId: number, limit = 5) =>
+    get<RelatedQuestion[]>(`/v1/questions/${questionId}/related?limit=${limit}`),
   popularTags: () => get<{ name: string; questionCount: number }[]>('/v1/tags/popular?limit=15'),
 
   leaderboard: (period: string) => get<LeaderboardEntry[]>(`/v1/leaderboard?period=${period}`),
@@ -88,7 +92,8 @@ export const api = {
   bounty: (questionId: number, points: number, days: number) =>
     request<{ id: number }>('POST', `/v1/questions/${questionId}/bounty`, { points, days }),
 
-  notifications: () => get<Page<Notification>>('/v1/notifications'),
+  notifications: (page = 1, size = 20) => get<Page<Notification>>(`/v1/notifications?page=${page}&size=${size}`),
   unreadCount: () => get<{ count: number }>('/v1/notifications/unread-count'),
+  readNotification: (id: number) => request<void>('POST', `/v1/notifications/${id}/read`, {}),
   readAll: () => request<{ updated: number }>('POST', '/v1/notifications/read-all', {}),
 };
