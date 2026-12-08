@@ -18,22 +18,43 @@ export function AskPage() {
     const [courseList, setCourseList] = useState<{ id: number; name: string }[]>([]);
 
     useEffect(() => {
+        // 课程下拉只是可选项：后端 /v1/courses 直接返回数组（不是 {items:[]}），
+        // 任何异常都不能影响提问表单本身，否则整页会因渲染期异常白屏。
         const loadCourses = async () => {
-            const res: Response = await fetch("/api/v1/courses");
-            const json: any = await res.json();
-            setCourseList(json.items);
+            try {
+                const res: Response = await fetch("/api/v1/courses", { credentials: "include" });
+                if (!res.ok) return;
+                const json: any = await res.json();
+                const list = Array.isArray(json) ? json : json?.items;
+                if (Array.isArray(list)) setCourseList(list);
+            } catch {
+                /* 忽略：没有课程时下拉保持为空 */
+            }
         };
         loadCourses();
     }, []);
 
     const submit = async (): Promise<void> => {
+        // 先做本地预校验：后端只返回笼统的 400，字段级原因在 errors[] 里前端没展示，
+        // 这里直接给明确提示，避免"填完了却不知道哪一项不合法"。
+        const cleanTitle = title.trim();
+        const cleanBody = body.trim();
+        const tagList = tags
+            .split(/[，,\s]+/)
+            .map((t) => t.trim().toLowerCase())
+            .filter(Boolean);
+        if (!cleanTitle) { setError('请填写标题'); return; }
+        if (!cleanBody) { setError('请填写正文'); return; }
+        if (tagList.length < 1 || tagList.length > 5) { setError('标签需要 1–5 个，用空格或逗号分隔'); return; }
+        if (new Set(tagList).size !== tagList.length) { setError('标签不能重复'); return; }
+        setError('');
         try {
             const payloadCourseId = courseId ? Number(courseId) : undefined;
             const { id } = await api.ask({
                 courseId: payloadCourseId,
-                title,
-                body,
-                tags: tags.split(/[，\s]+/).filter(Boolean),
+                title: cleanTitle,
+                body: cleanBody,
+                tags: tagList,
             });
             navigate(`/questions/${id}`);
         } catch (e) {
