@@ -7,6 +7,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.campusoverflow.discovery.domain.notification.Notification;
 import com.campusoverflow.discovery.domain.notification.NotificationRepository;
 import com.campusoverflow.discovery.domain.notification.NotificationType;
+import com.campusoverflow.identity.api.CourseSummary;
+import com.campusoverflow.identity.api.IdentityApi;
+import com.campusoverflow.identity.api.UserSummary;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
@@ -18,6 +21,7 @@ import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.security.Role;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +40,8 @@ class DiscoveryApplicationTest {
     private static final Instant NOW = Instant.parse("2026-12-08T02:00:00Z");
 
     private final InMemoryNotifications notifications = new InMemoryNotifications();
-    private final NotificationProjector projector = new NotificationProjector(notifications);
+    private final InMemoryUsers users = new InMemoryUsers();
+    private final NotificationProjector projector = new NotificationProjector(notifications, users);
     private final NotificationService service = new NotificationService(notifications);
 
     private final Actor ming = new Actor(1, "小明", Role.STUDENT);
@@ -81,6 +86,7 @@ class DiscoveryApplicationTest {
         NotificationView view = page.items().get(0);
         assertThat(view.type()).isEqualTo(NotificationType.ANSWER_RECEIVED.name());
         assertThat(view.title()).contains("红黑树插入后为什么必须旋转？");
+        assertThat(view.link()).isEqualTo("/questions/100");
         assertThat(view.read()).isFalse();
     }
 
@@ -95,6 +101,40 @@ class DiscoveryApplicationTest {
         assertThatCode(() -> projector.on(event)).doesNotThrowAnyException();
         assertThat(notifications.countUnread(ming.userId())).isZero();
         assertThat(notifications.countUnread(hong.userId())).isZero();
+    }
+
+    @Test
+    @DisplayName("评论 @ 已存在的昵称：被提及者收到 MENTIONED 通知，并带上问题跳转链接")
+    void mentionKnownNicknameNotifies() {
+        users.register(hong.userId(), "小红");
+
+        projector.on(new CommentPostedEvent("evt-12", NOW, 302L, 100L, ming.userId(), "@小红 这个解释很清楚"));
+
+        PageResult<NotificationView> page = service.list(hong, new PageRequest(1, 10));
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.items().get(0).type()).isEqualTo(NotificationType.MENTIONED.name());
+        assertThat(page.items().get(0).link()).isEqualTo("/questions/100");
+    }
+
+    @Test
+    @DisplayName("同一昵称被 @ 两次，只发一条通知")
+    void duplicateMentionInSameCommentNotifiesOnce() {
+        users.register(hong.userId(), "小红");
+
+        projector.on(new CommentPostedEvent("evt-13", NOW, 303L, 100L, ming.userId(),
+                "@小红 你来看看，@小红 顺便说下为什么"));
+
+        assertThat(notifications.countUnread(hong.userId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("自己 @ 自己不发通知")
+    void selfMentionDoesNotNotify() {
+        users.register(ming.userId(), "小明");
+
+        projector.on(new CommentPostedEvent("evt-14", NOW, 304L, 100L, ming.userId(), "@小明 记录一下"));
+
+        assertThat(notifications.countUnread(ming.userId())).isZero();
     }
 
     // ---------- 已读：越权 ----------
@@ -229,6 +269,45 @@ class DiscoveryApplicationTest {
                 }
             }
             return updated;
+        }
+    }
+
+    /** Identity 发布语言替身：只实现通知投影用到的按昵称查用户。 */
+    static class InMemoryUsers implements IdentityApi {
+
+        private final Map<String, UserSummary> byName = new LinkedHashMap<>();
+
+        void register(long userId, String displayName) {
+            byName.put(displayName, new UserSummary(userId, displayName, Role.STUDENT, false, "计算机学院"));
+        }
+
+        @Override
+        public Optional<UserSummary> findUser(long userId) {
+            return byName.values().stream().filter(u -> u.id() == userId).findFirst();
+        }
+
+        @Override
+        public Map<Long, UserSummary> findUsers(Collection<Long> userIds) {
+            Map<Long, UserSummary> result = new LinkedHashMap<>();
+            for (Long id : userIds) {
+                findUser(id).ifPresent(u -> result.put(id, u));
+            }
+            return result;
+        }
+
+        @Override
+        public Optional<UserSummary> findByDisplayName(String displayName) {
+            return Optional.ofNullable(byName.get(displayName));
+        }
+
+        @Override
+        public Optional<CourseSummary> findCourse(long courseId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean canManageCourse(long userId, Long courseId) {
+            return false;
         }
     }
 }
