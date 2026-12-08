@@ -146,4 +146,59 @@ class SearchIndexProjectorTest {
                 AUTHOR_ID, 20));
         assertThat(index.isBountyOpen(QUESTION_ID)).isFalse();
     }
+
+    @Test
+    @DisplayName("全部 9 类事件被重复投递时，每个投影操作都只执行一次")
+    void everyHandlerIsIdempotentUnderRedelivery() {
+        QuestionPostedEvent posted = posted("idem-posted");
+        QuestionEditedEvent edited = new QuestionEditedEvent("idem-edited", DiscoveryTestFixtures.NOW, QUESTION_ID,
+                "红黑树插入与删除的失衡处理", "补充删除场景", List.of("java", "红黑树"));
+        AnswerSubmittedEvent answer = new AnswerSubmittedEvent("idem-answer", DiscoveryTestFixtures.NOW, 6L,
+                QUESTION_ID, 9L, AUTHOR_ID, "红黑树插入为什么失衡？");
+        AnswerAcceptedEvent accepted = new AnswerAcceptedEvent("idem-accepted", DiscoveryTestFixtures.NOW, 6L,
+                QUESTION_ID, 9L, AUTHOR_ID, AUTHOR_ID, "红黑树插入为什么失衡？");
+        VoteCastEvent vote = new VoteCastEvent("idem-vote", DiscoveryTestFixtures.NOW, "QUESTION", QUESTION_ID,
+                AUTHOR_ID, 11L, QUESTION_ID, 0, 1);
+        BountyOpenedEvent bountyOpened = new BountyOpenedEvent("idem-bounty-open", DiscoveryTestFixtures.NOW, 3L,
+                QUESTION_ID, AUTHOR_ID, 50, DiscoveryTestFixtures.NOW);
+        BountyAwardedEvent bountyAwarded = new BountyAwardedEvent("idem-bounty-award", DiscoveryTestFixtures.NOW, 3L,
+                QUESTION_ID, AUTHOR_ID, 9L, 50);
+        BountyOpenedEvent bountyOpenedAgain = new BountyOpenedEvent("idem-bounty-open-2", DiscoveryTestFixtures.NOW, 4L,
+                QUESTION_ID, AUTHOR_ID, 20, DiscoveryTestFixtures.NOW);
+        BountyClosedEvent bountyClosed = new BountyClosedEvent("idem-bounty-closed", DiscoveryTestFixtures.NOW, 4L,
+                QUESTION_ID, AUTHOR_ID, 20);
+        ContentDeletedEvent answerDeleted = new ContentDeletedEvent("idem-del-answer", DiscoveryTestFixtures.NOW,
+                "ANSWER", 6L, QUESTION_ID);
+        ContentDeletedEvent questionDeleted = new ContentDeletedEvent("idem-del-question", DiscoveryTestFixtures.NOW,
+                "QUESTION", QUESTION_ID, QUESTION_ID);
+
+        List<Runnable> replays = List.of(
+                () -> { projector.on(posted); projector.on(posted); },
+                () -> { projector.on(edited); projector.on(edited); },
+                () -> { projector.on(answer); projector.on(answer); },
+                () -> { projector.on(accepted); projector.on(accepted); },
+                () -> { projector.on(vote); projector.on(vote); },
+                () -> { projector.on(bountyOpened); projector.on(bountyOpened); },
+                () -> { projector.on(bountyAwarded); projector.on(bountyAwarded); },
+                () -> { projector.on(bountyOpenedAgain); projector.on(bountyOpenedAgain); },
+                () -> { projector.on(bountyClosed); projector.on(bountyClosed); },
+                () -> { projector.on(answerDeleted); projector.on(answerDeleted); },
+                () -> { projector.on(questionDeleted); projector.on(questionDeleted); });
+        replays.forEach(Runnable::run);
+
+        // 11 次投影操作 = 11 次首次处理；任一处理器缺幂等守卫就会多出重复条目
+        assertThat(index.operations()).containsExactly(
+                "insert:" + QUESTION_ID,
+                "updateText:" + QUESTION_ID,
+                "answerCount:" + QUESTION_ID + ":1",
+                "accepted:" + QUESTION_ID,
+                "score:" + QUESTION_ID + ":1",
+                "bounty:" + QUESTION_ID + ":true",
+                "bounty:" + QUESTION_ID + ":false",
+                "bounty:" + QUESTION_ID + ":true",
+                "bounty:" + QUESTION_ID + ":false",
+                "answerCount:" + QUESTION_ID + ":-1",
+                "deleted:" + QUESTION_ID);
+        assertThat(index.answerCount(QUESTION_ID)).isZero();
+    }
 }
