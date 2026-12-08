@@ -16,4 +16,7 @@ public interface NotificationRepository {
     long countUnread(long recipientId);
 
     int markAllRead(long recipientId);
+
+    boolean existsBySourceEventIdAndRecipientId(String sourceEventId, long recipientId);
+
 }
