@@ -64,4 +64,5 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
         return Notification.reconstitute(e.getId(), e.getRecipientId(), NotificationType.valueOf(e.getType()),
                 e.getTitle(), e.getLink(), e.getSourceEventId(), e.isRead(), e.getCreatedAt());
     }
+
 }

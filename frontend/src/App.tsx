@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { CoursePage } from './pages/CoursePage';
+import { ReputationPage } from './pages/ReputationPage';
 
 function Header() {
   const { me, logout } = useAuth();
@@ -19,7 +20,7 @@ function Header() {
     if (!me) return;
     const load = () => api.unreadCount().then((r) => setUnread(r.count)).catch(() => undefined);
     load();
-    const timer = setInterval(load, 30_000);
+    const timer = setInterval(load, 5_000);
     return () => clearInterval(timer);
   }, [me]);
 
@@ -36,6 +37,7 @@ function Header() {
         <div className="spacer" />
         {me ? (
             <div className="user">
+              <Link to={`/users/${me.id}/reputation`}>我的声誉</Link>
               <span>{me.displayName}</span>
               <span className="role">{me.role}</span>
               <button onClick={() => logout().then(() => navigate('/'))}>退出</button>
@@ -67,6 +69,7 @@ export function App() {
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/courses" element={<RequireAuth><CoursePage /></RequireAuth>} />
               <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+              <Route path="/users/:id/reputation" element={<ReputationPage />} />
             </Routes>
           </main>
         </AuthProvider>

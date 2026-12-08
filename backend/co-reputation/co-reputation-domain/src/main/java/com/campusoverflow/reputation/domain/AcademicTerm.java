@@ -15,29 +15,33 @@ public final class AcademicTerm {
     private AcademicTerm() {
     }
 
+    /** 学期键：2–7 月 YYYY-SPRING；8–12 月 YYYY-FALL；1 月属上一年 (YYYY−1)-FALL。 */
     public static String termKey(Instant at) {
-        LocalDate date = at.atZone(CAMPUS_ZONE).toLocalDate();
-        int month = date.getMonthValue();
+        LocalDate date = campusDate(at);
         int year = date.getYear();
-        // 2–7 月为春季；8–12 月与次年 1 月同属上一年秋季
-        if (month >= 2 && month <= 7) {
-            return year + "-SPRING";
-        }
+        int month = date.getMonthValue();
         if (month == 1) {
             return (year - 1) + "-FALL";
         }
-        return year + "-FALL";
+        return month <= 7 ? year + "-SPRING" : year + "-FALL";
     }
 
+    /** 周键：ISO 周年 + 两位周序号，如 2026-W41。 */
     public static String weekKey(Instant at) {
-        LocalDate date = at.atZone(CAMPUS_ZONE).toLocalDate();
-        int weekBasedYear = date.get(IsoFields.WEEK_BASED_YEAR);
+        LocalDate date = campusDate(at);
+        int weekYear = date.get(IsoFields.WEEK_BASED_YEAR);
         int week = date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
-        return String.format("%d-W%02d", weekBasedYear, week);
+        return String.format("%d-W%02d", weekYear, week);
     }
 
+    /** 月键：YYYY-MM，如 2026-10。 */
     public static String monthKey(Instant at) {
-        LocalDate date = at.atZone(CAMPUS_ZONE).toLocalDate();
+        LocalDate date = campusDate(at);
         return String.format("%d-%02d", date.getYear(), date.getMonthValue());
+    }
+
+    /** 统一按校园时区（Asia/Shanghai）计算日历，避免 UTC 跨日/跨周偏移。 */
+    private static LocalDate campusDate(Instant at) {
+        return at.atZone(CAMPUS_ZONE).toLocalDate();
     }
 }

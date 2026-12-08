@@ -9,6 +9,8 @@ import com.campusoverflow.reputation.domain.ReputationAccountRepository;
 import com.campusoverflow.reputation.domain.ReputationReason;
 import com.campusoverflow.shared.event.EventIds;
 import com.campusoverflow.shared.event.IntegrationEventPublisher;
+
+import java.math.BigInteger;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -27,8 +29,11 @@ public class ReputationLedgerService {
     private final IntegrationEventPublisher events;
     private final Clock clock;
 
-    public ReputationLedgerService(ReputationAccountRepository accounts, LedgerRepository ledger, BadgeService badges,
-                                   IntegrationEventPublisher events, Clock clock) {
+    public ReputationLedgerService(ReputationAccountRepository accounts,
+                                   LedgerRepository ledger,
+                                   BadgeService badges,
+                                   IntegrationEventPublisher events,
+                                   Clock clock) {
         this.accounts = accounts;
         this.ledger = ledger;
         this.badges = badges;
@@ -43,13 +48,17 @@ public class ReputationLedgerService {
         if (delta == 0 || ledger.exists(sourceEventId, userId, reason)) {
             return false;
         }
-        ReputationAccount account = accounts.findByUserId(userId).orElseGet(() -> ReputationAccount.open(userId, 0));
-        account.applyReputation(delta);
+        ReputationAccount account = accounts.findByUserId(userId)
+                .orElseGet(() -> ReputationAccount.create(userId, BigInteger.ZERO));
+
+        account.applyReputation(BigInteger.valueOf(delta));
         accounts.save(account);
         ledger.append(LedgerEntry.of(userId, sourceEventId, reason, delta, refType, refId, clock.instant()));
+
+        int repInt = account.getReputation().intValue();
         events.publish(new ReputationChangedEvent(EventIds.next(), clock.instant(), userId, delta,
-                account.reputation(), reason.name()));
-        BadgePolicy.forReputation(account.reputation()).forEach(b -> badges.grant(userId, b));
+                repInt, reason.name()));
+        BadgePolicy.forReputation(repInt).forEach(b -> badges.grant(userId, b));
         return true;
     }
 }

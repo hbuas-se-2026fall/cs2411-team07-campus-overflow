@@ -14,7 +14,10 @@ public final class RelatedQuestionPolicy {
 
     public static double jaccard(int shared, int sizeA, int sizeB) {
         int union = sizeA + sizeB - shared;
-        return union <= 0 ? 0.0 : (double) shared / union;
+        if (union <= 0) {
+            return 0.0d;
+        }
+        return (double) shared / union;
     }
 
     public static List<SearchIndex.RelatedCandidate> rank(List<SearchIndex.RelatedCandidate> candidates, int ownTagCount,
@@ -22,12 +25,13 @@ public final class RelatedQuestionPolicy {
         if (candidates == null || candidates.isEmpty() || limit <= 0) {
             return List.of();
         }
+        Comparator<SearchIndex.RelatedCandidate> order = Comparator
+                .comparingDouble((SearchIndex.RelatedCandidate c) -> jaccard(c.sharedTags(), c.tagCount(), ownTagCount))
+                .reversed()
+                .thenComparing(Comparator.comparingInt((SearchIndex.RelatedCandidate c) -> c.score()).reversed())
+                .thenComparing(Comparator.comparing((SearchIndex.RelatedCandidate c) -> c.accepted()).reversed());
         return candidates.stream()
-                .sorted(Comparator
-                        .comparingDouble((SearchIndex.RelatedCandidate c) -> jaccard(c.sharedTags(), ownTagCount, c.tagCount()))
-                        .reversed()
-                        .thenComparing(Comparator.comparingInt(SearchIndex.RelatedCandidate::score).reversed())
-                        .thenComparing(Comparator.comparing(SearchIndex.RelatedCandidate::accepted).reversed()))
+                .sorted(order)
                 .limit(limit)
                 .toList();
     }

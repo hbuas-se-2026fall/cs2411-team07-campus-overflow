@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SPRINT_MODULES: co-shared-kernel,co-identity/co-identity-domain,co-identity/co-identity-application
+  SPRINT_MODULES: co-shared-kernel,co-identity/co-identity-domain,co-qa/co-qa-domain,co-qa/co-qa-application,co-reputation/co-reputation-domain,co-reputation/co-reputation-application
 
 jobs:
   backend:

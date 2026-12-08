@@ -49,7 +49,7 @@ class BountyAndAccountTest {
 
     @Test
     void freezeSpendAndRefundKeepPointsConsistent() {
-        ReputationAccount acc = ReputationAccount.open(9, 1000);
+        ReputationAccount acc = ReputationAccount.open(9L, 1000);
         acc.freezePoints(300);
         assertThat(acc.availablePoints()).isEqualTo(700);
         assertThat(acc.frozenPoints()).isEqualTo(300);

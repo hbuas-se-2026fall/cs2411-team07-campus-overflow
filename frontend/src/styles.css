@@ -71,3 +71,134 @@ article h1 { font-size: 24px; margin-bottom: 4px; }
 .plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
+
+/* ---- Sprint 2：悬赏 / 声誉 / 排行榜 ---- */
+.bounty-box { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--brand); border-radius: 8px; background: #f7faff; }
+.bounty-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bounty-points { font-weight: 700; color: var(--brand); }
+.bounty-status { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #eef4fd; color: #275db5; }
+.bounty-status.awarded { background: #eaf7ee; color: var(--accent); }
+.bounty-status.expired { background: #f3f3f3; color: var(--muted); }
+.countdown { font-size: 13px; color: #b26a00; font-variant-numeric: tabular-nums; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 40; }
+.modal { width: 380px; max-width: calc(100vw - 32px); background: #fff; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25); }
+.modal h3 { margin: 0; }
+.modal label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 14px; }
+.modal input { color: var(--fg); font-size: 15px; }
+
+.rep-headline { display: flex; justify-content: space-between; align-items: flex-end; }
+.rep-headline h1 { margin: 0; font-size: 26px; }
+.rep-score { font-size: 22px; color: var(--brand); }
+.badge-wall { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.badge-card { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.badge-name { font-weight: 700; }
+.badge-desc { font-size: 13px; color: var(--muted); }
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.delta-up { color: var(--accent); font-weight: 600; }
+.delta-down { color: var(--danger); font-weight: 600; }
+
+/* ---- Sprint 4：加载骨架 / 分页 / 筛选芯片 ---- */
+.skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+.skeleton-card { align-items: flex-start; }
+.skeleton-stats { display: flex; flex-direction: column; gap: 8px; min-width: 90px; align-items: flex-end; }
+.skeleton-main { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.skeleton-detail { display: flex; flex-direction: column; gap: 12px; }
+.skeleton-block { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.skeleton-row { display: flex; align-items: center; min-height: 32px; }
+
+.chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #eef4fd; color: #275db5; border-radius: 999px;
+  padding: 2px 10px; font-size: 12px;
+}
+.chip-bounty { background: #fff4e5; color: #b26a00; margin-left: 8px; }
+.result-meta { font-size: 13px; margin: 0 0 8px; }
+.pager button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Sprint 4：Markdown 编辑器与预览 ---- */
+.md-editor { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+.md-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; background: #fafbfc; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+}
+.md-tools, .md-modes { display: flex; gap: 4px; }
+.md-toolbar button { padding: 3px 9px; font-size: 13px; }
+.md-toolbar button.active { border-color: var(--brand); color: var(--brand); background: #eef4fd; }
+.md-body { display: grid; grid-template-columns: 1fr; }
+.md-body.mode-split { grid-template-columns: 1fr 1fr; }
+.md-body textarea {
+  width: 100%; border: none; border-radius: 0; resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; line-height: 1.6;
+}
+.md-body textarea:focus { outline: none; }
+.md-preview {
+  padding: 10px 14px; overflow-x: auto; min-height: 120px;
+  border-left: 1px solid var(--line); font-size: 14px; line-height: 1.7;
+}
+.md-body.mode-preview .md-preview { border-left: none; }
+@media (max-width: 720px) {
+  .md-body.mode-split { grid-template-columns: 1fr; }
+  .md-body.mode-split .md-preview { border-left: none; border-top: 1px solid var(--line); }
+}
+.md-preview code { background: #f6f8fa; padding: 1px 4px; border-radius: 3px; font-family: ui-monospace, Consolas, monospace; }
+.md-preview .code-block {
+  background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px;
+  padding: 12px; overflow-x: auto; position: relative;
+}
+.md-preview .code-block code { background: none; padding: 0; font-size: 13px; line-height: 1.6; }
+.md-preview .code-block[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 4px; right: 8px;
+  font-size: 11px; color: var(--muted); text-transform: uppercase;
+}
+.md-preview blockquote { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--line); color: var(--muted); }
+.md-preview .md-h { margin: 10px 0 6px; }
+.md-preview ul, .md-preview ol { padding-left: 22px; margin: 6px 0; }
+.md-hint { font-size: 12px; margin: 6px 0 0; }
+
+/* 代码高亮配色（与 VS Code Light 接近） */
+.tok-keyword { color: #af00db; }
+.tok-string { color: #a31515; }
+.tok-number { color: #098658; }
+.tok-comment { color: #6a737d; font-style: italic; }
+.tok-annotation { color: #795e26; }
+
+/* @提及高亮 */
+.mention {
+  background: #eef4fd; color: #275db5; border-radius: 4px;
+  padding: 0 4px; font-weight: 600;
+}
+
+/* ---- Sprint 4：通知中心 ---- */
+.notif-list li { display: flex; align-items: baseline; gap: 10px; padding: 10px 0 10px 10px; }
+.notif-list li.unread { border-left: 3px solid var(--brand); background: #f7faff; }
+.notif-list li.read { border-left: 3px solid transparent; }
+.notif-list li.unread .notif-title { font-weight: 700; }
+.notif-list li.read .notif-title { color: var(--muted); }
+.notif-type {
+  flex: 0 0 auto; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  background: #f0f2f5; color: var(--muted);
+}
+.notif-list li.unread .notif-type { background: #eef4fd; color: #275db5; }
+.notif-title { flex: 1; }
+.notif-time { font-size: 12px; white-space: nowrap; }
+
+/* ---- Sprint 4：相关问题相似度 ---- */
+.related-list li { display: flex; flex-direction: column; gap: 4px; }
+.related-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.similarity {
+  background: #f0f2f5; color: var(--muted); border-radius: 999px; padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.similarity.high { background: #eaf7ee; color: var(--accent); font-weight: 600; }

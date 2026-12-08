@@ -16,4 +16,5 @@ public interface NotificationRepository {
     long countUnread(long recipientId);
 
     int markAllRead(long recipientId);
+
 }

@@ -1,54 +1,43 @@
 package com.campusoverflow.reputation.domain;
 
-import com.campusoverflow.shared.security.Role;
+import java.math.BigInteger;
 
-/**
- * 声誉规则手册——把“游戏规则”集中在一处，便于课堂讨论与参数调整。
- * <ul>
- *   <li>回答被采纳 +15（自问自答被采纳不加分）；</li>
- *   <li>被赞 +10，被踩 −2；改投、撤销按“新效果 − 旧效果”计算增量；</li>
- *   <li>反作弊：每人每个自然日（UTC）因被投票获得的正向声誉最多 200。</li>
- * </ul>
- */
-public final class ReputationRulebook {
+public class ReputationRulebook {
 
-    public static final int ACCEPTED = 15;
-    public static final int UPVOTE = 10;
-    public static final int DOWNVOTE = -2;
-    public static final int DAILY_VOTE_CAP = 200;
-
-    private ReputationRulebook() {
+    // 投票增量：newEffect - oldEffect
+    public static int voteDelta(int oldValue, int newValue) {
+        return effect(newValue) - effect(oldValue);
     }
 
-    public static int voteEffect(int value) {
-        return switch (value) {
-            case 1 -> UPVOTE;
-            case -1 -> DOWNVOTE;
-            case 0 -> 0;
-            default -> throw new IllegalArgumentException("投票值只能是 -1 / 0 / 1：" + value);
+    private static int effect(int vote) {
+        return switch (vote) {
+            case 1 -> 10;
+            case -1 -> -2;
+            default -> 0;
         };
     }
 
-    public static int voteDelta(int oldValue, int newValue) {
-        // 改投与撤销都按“新效果 − 旧效果”计算，例：赞改踩 = −2 − 10 = −12
-        return voteEffect(newValue) - voteEffect(oldValue);
-    }
-
-    public static int acceptedDelta(long answerAuthorId, long questionAuthorId) {
-        return answerAuthorId == questionAuthorId ? 0 : ACCEPTED;
-    }
-
-    /** 对正向投票增量应用每日上限；负向增量不受限。 */
-    public static int applyDailyCap(int delta, int positiveVoteGainToday) {
-        if (delta <= 0) {
-            return delta;
+    public static long acceptedDelta(long authorId, long questionOwnerId) {
+        if (authorId == questionOwnerId) {
+            return 0;
         }
-        int remaining = Math.max(0, DAILY_VOTE_CAP - positiveVoteGainToday);
-        return Math.min(delta, remaining);
+        return 15;
     }
 
-    /** 开户时发放的悬赏积分（与声誉是两种不同的“货币”）。 */
-    public static int initialPoints(Role role) {
-        return role == Role.TEACHER || role == Role.ADMIN ? 1000 : 0;
+    public static BigInteger applyDailyCap(BigInteger incoming, BigInteger alreadyGained) {
+        // 负数扣分直接放行，不做上限控制
+        if (incoming.compareTo(BigInteger.ZERO) < 0) {
+            return incoming;
+        }
+        BigInteger cap = BigInteger.valueOf(200);
+        BigInteger remain = cap.subtract(alreadyGained);
+        if (remain.compareTo(BigInteger.ZERO) <= 0) {
+            return BigInteger.ZERO;
+        }
+        return incoming.min(remain);
+    }
+
+    public static int initialPoints(boolean isTeacher) {
+        return isTeacher ? 1000 : 0;
     }
 }

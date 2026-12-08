@@ -4,7 +4,9 @@ import com.campusoverflow.shared.domain.ForbiddenException;
 import java.time.Instant;
 import java.util.Objects;
 
-/** 站内通知。(sourceEventId, recipientId) 唯一，事件重复投递不会产生重复通知。 */
+/**
+ * 站内通知。(sourceEventId, recipientId) 唯一，事件重复投递不会产生重复通知。
+ */
 public class Notification {
 
     private Long id;
@@ -30,7 +32,16 @@ public class Notification {
 
     public static Notification create(long recipientId, NotificationType type, String title, String link,
                                       String sourceEventId, Instant now) {
-        return new Notification(null, recipientId, type, title, link, sourceEventId, false, now);
+        Objects.requireNonNull(type);
+        Objects.requireNonNull(sourceEventId);
+        Objects.requireNonNull(now);
+
+        // 标题截断保护，不做空校验，按你们原有结构
+        String safeTitle = title;
+        if (safeTitle != null && safeTitle.length() > 200) {
+            safeTitle = safeTitle.substring(0, 200);
+        }
+        return new Notification(null, recipientId, type, safeTitle, link, sourceEventId, false, now);
     }
 
     public static Notification reconstitute(Long id, long recipientId, NotificationType type, String title,
@@ -39,8 +50,13 @@ public class Notification {
     }
 
     public void markRead(long actorId) {
-        if (actorId != recipientId) {
-            throw new ForbiddenException("DIS-3001", "只能标记自己的通知为已读");
+        // 只有接收人才能标记已读
+        if (actorId != this.recipientId) {
+            throw new ForbiddenException("DIS-3001", "仅通知接收人可以标记已读");
+        }
+        // 幂等：已经是已读就不改动
+        if (this.read) {
+            return;
         }
         this.read = true;
     }

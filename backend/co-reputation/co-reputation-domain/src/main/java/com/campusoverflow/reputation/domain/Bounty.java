@@ -14,6 +14,7 @@ public class Bounty {
 
     public static final int MIN_POINTS = 10;
     public static final int MAX_POINTS = 500;
+    public static final int MIN_DAYS = 1;
     public static final int MAX_DAYS = 14;
 
     private Long id;
@@ -46,17 +47,19 @@ public class Bounty {
      */
     public static Bounty open(long questionId, boolean questionOpen, Actor sponsor, boolean sponsorManagesCourse,
                               int points, int days, Instant now) {
-        if (!sponsorManagesCourse) {
-            throw new ForbiddenException("REP-2001", "只有课程管理者可以发起悬赏");
+        if (sponsor == null || !sponsorManagesCourse) {
+            throw new ForbiddenException("REP-3001", "仅课程管理者可以发起悬赏");
         }
         if (!questionOpen) {
-            throw new BusinessRuleException("REP-2002", "问题已删除或已采纳，不能发起悬赏");
+            throw new BusinessRuleException("REP-1001", "问题已删除或已采纳，不能发起悬赏");
         }
         if (points < MIN_POINTS || points > MAX_POINTS) {
-            throw new BusinessRuleException("REP-1003", "悬赏积分必须在 " + MIN_POINTS + "–" + MAX_POINTS + " 之间");
+            throw new BusinessRuleException("REP-1003",
+                    "悬赏积分必须在 " + MIN_POINTS + "–" + MAX_POINTS + " 之间（当前 " + points + "）");
         }
-        if (days < 1 || days > MAX_DAYS) {
-            throw new BusinessRuleException("REP-1004", "悬赏期限必须在 1–" + MAX_DAYS + " 天之间");
+        if (days < MIN_DAYS || days > MAX_DAYS) {
+            throw new BusinessRuleException("REP-1004",
+                    "悬赏期限必须在 " + MIN_DAYS + "–" + MAX_DAYS + " 天之间（当前 " + days + "）");
         }
         return new Bounty(null, questionId, sponsor.userId(), points, BountyStatus.OPEN, now,
                 now.plus(Duration.ofDays(days)), null, null, null);
@@ -69,14 +72,15 @@ public class Bounty {
                 closedAt);
     }
 
+    /** 采纳他人回答：悬赏结算给回答者。发起人本人的回答不能获奖（由应用服务改为退款）。 */
     public void award(long answerId, long winnerId, Instant now) {
         ensureOpen();
         if (winnerId == sponsorId) {
-            throw new BusinessRuleException("REP-2003", "不能给自己发放悬赏");
+            throw new BusinessRuleException("REP-1005", "发起人不能赢得自己的悬赏");
         }
         this.status = BountyStatus.AWARDED;
-        this.winnerId = winnerId;
         this.answerId = answerId;
+        this.winnerId = winnerId;
         this.closedAt = now;
     }
 
@@ -87,13 +91,14 @@ public class Bounty {
         this.closedAt = now;
     }
 
+    /** 到期判定：仍是 OPEN 且已到达 expiresAt（到点即视为到期）。 */
     public boolean isDue(Instant now) {
         return status == BountyStatus.OPEN && !now.isBefore(expiresAt);
     }
 
     private void ensureOpen() {
         if (status != BountyStatus.OPEN) {
-            throw new ConflictException("REP-2004", "悬赏已结束，不能重复结算");
+            throw new ConflictException("REP-2002", "悬赏已结束（当前状态 " + status + "），不能重复结算");
         }
     }
 
