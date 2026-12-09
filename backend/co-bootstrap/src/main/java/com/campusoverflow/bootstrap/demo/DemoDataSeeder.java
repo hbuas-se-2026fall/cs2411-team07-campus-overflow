@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * 演示数据（仅 demo profile 生效）：一门课、6 个账号、3 个问题，覆盖提问→回答→投票→认证→采纳→评论→悬赏全链路。
+ * 演示数据（仅 demo profile 生效）：一门课、6 个账号、20 个问题，覆盖提问→回答→投票→认证→采纳→评论→悬赏全链路。
  * 课堂演示与验收时可直接登录查看效果；所有账号密码均为 {@value #PASSWORD}。
  */
 @Component
@@ -137,12 +137,95 @@ public class DemoDataSeeder implements ApplicationRunner {
             log.warn("悬赏功能尚未实现（Sprint2 交付），演示数据已跳过悬赏：{}", notYetImplemented.getMessage());
         }
 
-        questions.post(hong, new PostQuestionCommand(courseId, "MySQL 的 ngram 全文索引是如何支持中文检索的？",
+        long q3 = questions.post(hong, new PostQuestionCommand(courseId, "MySQL 的 ngram 全文索引是如何支持中文检索的？",
                 """
                 默认的全文索引按空格分词，对中文几乎无效。课程项目里用到了 `WITH PARSER ngram`，
                 想知道它的分词粒度 `ngram_token_size` 如何影响检索效果和索引体积？
                 """, List.of("mysql", "全文检索")));
 
-        log.info("演示数据初始化完成：管理员 admin01 / 教师 T2001 / 助教 TA3001 / 学生 2023001-2023003，密码 {}", PASSWORD);
+        long q4 = questions.post(gang, new PostQuestionCommand(courseId, "进程和线程的区别在操作系统层面体现在哪里？",
+                "面试常问进程与线程的区别，除了“资源分配单位”和“调度单位”，在内存、地址空间和切换开销上具体差在哪里？",
+                List.of("操作系统")));
+        long a4 = answers.submit(ming, q4, "进程拥有独立地址空间，线程共享进程的地址空间；进程切换要换页表，开销大，线程切换只换寄存器和栈。");
+        votes.cast(gang, TargetType.ANSWER, a4, 1);
+        answers.accept(gang, q4, a4);
+
+        long q5 = questions.post(ming, new PostQuestionCommand(courseId, "TCP 三次握手为什么不能是两次？",
+                "如果只做两次握手就建立连接，在什么场景下会出现问题？请举一个具体的例子说明。",
+                List.of("计算机网络")));
+
+        long q6 = questions.post(gang, new PostQuestionCommand(courseId, "数据库索引为什么普遍选择 B+ 树而不是 B 树？",
+                "B+ 树非叶子节点只存索引、叶子节点存数据并串成链表，这两点和范围查询、磁盘 IO 有什么关系？",
+                List.of("数据库", "数据结构")));
+
+        long q7 = questions.post(hong, new PostQuestionCommand(courseId, "React 中 useEffect 的依赖数组为空和省略有什么区别？",
+                "`useEffect(fn, [])` 和 `useEffect(fn)` 看起来都能跑，但执行时机和触发次数完全不同，应该怎么理解？",
+                List.of("前端", "react")));
+        long a7 = answers.submit(gang, q7, "空数组表示只在挂载时执行一次；省略依赖数组表示每次渲染后都执行，容易造成死循环。");
+        votes.cast(ming, TargetType.ANSWER, a7, 1);
+        answers.accept(hong, q7, a7);
+
+        long q8 = questions.post(ming, new PostQuestionCommand(courseId, "Java 的 HashMap 扩容时为什么容量必须是 2 的幂？",
+                "看到源码里用 `(n - 1) & hash` 计算下标，这和取模相比有什么好处？和扩容时的 rehash 又有什么关系？",
+                List.of("java", "数据结构")));
+
+        long q9 = questions.post(gang, new PostQuestionCommand(courseId, "Spring 的循环依赖是如何解决的？",
+                "两个单例 Bean 互相注入时不会报错，但构造器注入却会失败，三级缓存各自解决什么问题？",
+                List.of("java", "spring-boot")));
+
+        long q10 = questions.post(hong, new PostQuestionCommand(courseId, "单元测试里 Mock 和 Fake 应该怎么选？",
+                "课程要求手写 Fake 来测试应用层，但很多场景用 Mock 更快。两者的取舍标准是什么？",
+                List.of("测试")));
+
+        long q11 = questions.post(gang, new PostQuestionCommand(courseId, "Git rebase 和 merge 在团队协作中怎么选？",
+                "功能分支同步 develop 时，rebase 能让历史更线性，但会不会影响已经推送的分支和别人的工作？",
+                List.of("git")));
+
+        long q12 = questions.post(ming, new PostQuestionCommand(courseId, "数据库事务的四种隔离级别分别解决什么问题？",
+                "读未提交、读已提交、可重复读、串行化分别能避免脏读、不可重复读、幻读中的哪些现象？",
+                List.of("数据库", "事务")));
+
+        long q13 = questions.post(hong, new PostQuestionCommand(courseId, "为什么 Redis 单线程模型还能做到高吞吐？",
+                "既然只有一个线程处理命令，它靠什么在大量并发请求下仍然很快？多线程版本又解决了什么瓶颈？",
+                List.of("redis", "数据库")));
+
+        long q14 = questions.post(gang, new PostQuestionCommand(courseId, "HTTP 和 HTTPS 的握手过程有什么区别？",
+                "HTTPS 在 TCP 三次握手之后还要做 TLS 握手，这一步交换了什么？为什么能防中间人攻击？",
+                List.of("计算机网络")));
+
+        long q15 = questions.post(ming, new PostQuestionCommand(courseId, "递归和迭代在什么场景下性能差异明显？",
+                "同样遍历一棵树，递归写法简洁但可能栈溢出，什么时候应该强制改成迭代？",
+                List.of("算法", "数据结构")));
+
+        long q16 = questions.post(hong, new PostQuestionCommand(courseId, "Spring Boot 自动配置的原理是什么？",
+                "@EnableAutoConfiguration 是如何把依赖里的配置类加载进来的？条件注解在什么时候生效？",
+                List.of("java", "spring-boot")));
+
+        long q17 = questions.post(gang, new PostQuestionCommand(courseId, "前端页面首屏加载慢，有哪些优化手段？",
+                "打包体积大、接口串行请求、首屏白屏，分别应该从哪些方向优化？希望有可量化的指标。",
+                List.of("前端")));
+
+        long q18 = questions.post(ming, new PostQuestionCommand(courseId, "MySQL 的 MVCC 是如何实现可重复读的？",
+                "事务快照、undo log 和 Read View 是如何配合的？为什么可重复读下仍可能出现幻读？",
+                List.of("mysql", "数据库")));
+        long a18 = answers.submit(gang, q18, "每行记录隐藏了事务版本号，Read View 决定当前事务能看到哪些版本；快照读靠 undo log 回溯，当前读则要加锁。");
+        answers.accept(ming, q18, a18);
+
+        long q19 = questions.post(hong, new PostQuestionCommand(courseId, "如何设计一个高可用的校园问答系统？",
+                "如果要求读写分离、缓存、限流和降级都具备，架构上应该如何分层？哪些环节最容易成为瓶颈？",
+                List.of("系统设计")));
+
+        long q20 = questions.post(gang, new PostQuestionCommand(courseId, "课程项目里如何做有效的 Code Review？",
+                "评审时容易只看格式问题，怎样才能让评审真正发现设计缺陷和边界条件遗漏？",
+                List.of("git", "测试")));
+
+        try {
+            bounties.open(teacher, q5, 100, 7);
+        } catch (UnsupportedOperationException notYetImplemented) {
+            log.warn("悬赏功能未实现，演示数据已跳过悬赏：{}", notYetImplemented.getMessage());
+        }
+
+        log.info("演示数据初始化完成：管理员 admin01 / 教师 T2001 / 助教 TA3001 / 学生 2023001-2023003，"
+                + "共 20 个问题（q1-q20），密码 {}", PASSWORD);
     }
 }

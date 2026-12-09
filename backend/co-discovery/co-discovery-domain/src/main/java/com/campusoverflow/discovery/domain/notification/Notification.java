@@ -4,7 +4,9 @@ import com.campusoverflow.shared.domain.ForbiddenException;
 import java.time.Instant;
 import java.util.Objects;
 
-/** 站内通知。(sourceEventId, recipientId) 唯一，事件重复投递不会产生重复通知。 */
+/**
+ * 站内通知。(sourceEventId, recipientId) 唯一，事件重复投递不会产生重复通知。
+ */
 public class Notification {
 
     private Long id;
@@ -30,8 +32,16 @@ public class Notification {
 
     public static Notification create(long recipientId, NotificationType type, String title, String link,
                                       String sourceEventId, Instant now) {
-        // TODO(S3)：实现 Notification.create——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：Notification.create 尚未实现");
+        Objects.requireNonNull(type);
+        Objects.requireNonNull(sourceEventId);
+        Objects.requireNonNull(now);
+
+        // 标题截断保护，不做空校验，按你们原有结构
+        String safeTitle = title;
+        if (safeTitle != null && safeTitle.length() > 200) {
+            safeTitle = safeTitle.substring(0, 200);
+        }
+        return new Notification(null, recipientId, type, safeTitle, link, sourceEventId, false, now);
     }
 
     public static Notification reconstitute(Long id, long recipientId, NotificationType type, String title,
@@ -40,8 +50,15 @@ public class Notification {
     }
 
     public void markRead(long actorId) {
-        // TODO(S3)：实现 Notification.markRead——参考领域单元测试与 arc42 文档中的业务规则
-        throw new UnsupportedOperationException("TODO(S3)：Notification.markRead 尚未实现");
+        // 只有接收人才能标记已读
+        if (actorId != this.recipientId) {
+            throw new ForbiddenException("DIS-3001", "仅通知接收人可以标记已读");
+        }
+        // 幂等：已经是已读就不改动
+        if (this.read) {
+            return;
+        }
+        this.read = true;
     }
 
     public void assignId(long id) {

@@ -8,10 +8,8 @@ import com.campusoverflow.shared.domain.ConflictException;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.security.Role;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
-@Disabled("Sprint1：MarkdownBody / Tags 属于 S2 待实现，按迭代规划跳过本组测试")
 class AnswerTest {
 
     private final Actor answerer = new Actor(3, "回答者", Role.STUDENT);
