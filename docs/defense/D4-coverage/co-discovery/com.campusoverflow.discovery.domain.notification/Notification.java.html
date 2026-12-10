@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Notification.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.notification</a> &gt; <span class="el_source">Notification.java</span></div><h1>Notification.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.notification;
+
+import com.campusoverflow.shared.domain.ForbiddenException;
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * 站内通知。(sourceEventId, recipientId) 唯一，事件重复投递不会产生重复通知。
+ */
+public class Notification {
+
+    private Long id;
+    private final long recipientId;
+    private final NotificationType type;
+    private final String title;
+    private final String link;
+    private final String sourceEventId;
+    private boolean read;
+    private final Instant createdAt;
+
+    private Notification(Long id, long recipientId, NotificationType type, String title, String link,
+<span class="fc" id="L22">                         String sourceEventId, boolean read, Instant createdAt) {</span>
+<span class="fc" id="L23">        this.id = id;</span>
+<span class="fc" id="L24">        this.recipientId = recipientId;</span>
+<span class="fc" id="L25">        this.type = Objects.requireNonNull(type);</span>
+<span class="fc" id="L26">        this.title = title;</span>
+<span class="fc" id="L27">        this.link = link;</span>
+<span class="fc" id="L28">        this.sourceEventId = Objects.requireNonNull(sourceEventId);</span>
+<span class="fc" id="L29">        this.read = read;</span>
+<span class="fc" id="L30">        this.createdAt = createdAt;</span>
+<span class="fc" id="L31">    }</span>
+
+    public static Notification create(long recipientId, NotificationType type, String title, String link,
+                                      String sourceEventId, Instant now) {
+<span class="fc" id="L35">        Objects.requireNonNull(type);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(sourceEventId);</span>
+<span class="fc" id="L37">        Objects.requireNonNull(now);</span>
+
+        // 标题截断保护，不做空校验，按你们原有结构
+<span class="fc" id="L40">        String safeTitle = title;</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        if (safeTitle != null &amp;&amp; safeTitle.length() &gt; 200) {</span>
+<span class="fc" id="L42">            safeTitle = safeTitle.substring(0, 200);</span>
+        }
+<span class="fc" id="L44">        return new Notification(null, recipientId, type, safeTitle, link, sourceEventId, false, now);</span>
+    }
+
+    public static Notification reconstitute(Long id, long recipientId, NotificationType type, String title,
+                                            String link, String sourceEventId, boolean read, Instant createdAt) {
+<span class="fc" id="L49">        return new Notification(id, recipientId, type, title, link, sourceEventId, read, createdAt);</span>
+    }
+
+    public void markRead(long actorId) {
+        // 只有接收人才能标记已读
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (actorId != this.recipientId) {</span>
+<span class="fc" id="L55">            throw new ForbiddenException(&quot;DIS-3001&quot;, &quot;仅通知接收人可以标记已读&quot;);</span>
+        }
+        // 幂等：已经是已读就不改动
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (this.read) {</span>
+<span class="fc" id="L59">            return;</span>
+        }
+<span class="fc" id="L61">        this.read = true;</span>
+<span class="fc" id="L62">    }</span>
+
+    public void assignId(long id) {
+<span class="fc" id="L65">        this.id = id;</span>
+<span class="fc" id="L66">    }</span>
+
+<span class="fc" id="L68">    public Long id() { return id; }</span>
+<span class="fc" id="L69">    public long recipientId() { return recipientId; }</span>
+<span class="fc" id="L70">    public NotificationType type() { return type; }</span>
+<span class="fc" id="L71">    public String title() { return title; }</span>
+<span class="fc" id="L72">    public String link() { return link; }</span>
+<span class="fc" id="L73">    public String sourceEventId() { return sourceEventId; }</span>
+<span class="fc" id="L74">    public boolean read() { return read; }</span>
+<span class="fc" id="L75">    public Instant createdAt() { return createdAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

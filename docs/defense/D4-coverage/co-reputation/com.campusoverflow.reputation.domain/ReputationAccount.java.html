@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReputationAccount.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.domain</a> &gt; <span class="el_source">ReputationAccount.java</span></div><h1>ReputationAccount.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.math.BigInteger;
+import java.util.Objects;
+
+public class ReputationAccount {
+    private final Long userId;
+    private BigInteger reputation;
+    private int availablePoints;
+    private int frozenPoints;
+
+<span class="fc" id="L13">    private ReputationAccount(Long userId, BigInteger initialReputation, int availablePoints, int frozenPoints) {</span>
+<span class="fc" id="L14">        this.userId = userId;</span>
+<span class="fc" id="L15">        this.reputation = initialReputation;</span>
+<span class="fc" id="L16">        this.availablePoints = availablePoints;</span>
+<span class="fc" id="L17">        this.frozenPoints = frozenPoints;</span>
+<span class="fc" id="L18">    }</span>
+
+    public static ReputationAccount create(Long userId, BigInteger initialReputation) {
+<span class="nc" id="L21">        Objects.requireNonNull(userId, &quot;userId must not be null&quot;);</span>
+<span class="nc" id="L22">        Objects.requireNonNull(initialReputation, &quot;initialReputation must not be null&quot;);</span>
+<span class="nc" id="L23">        return new ReputationAccount(userId, initialReputation, 0, 0);</span>
+    }
+
+    public static ReputationAccount reconstitute(Long userId, BigInteger rep, int availablePoints, int frozenPoints) {
+<span class="nc" id="L27">        return new ReputationAccount(userId, rep, availablePoints, frozenPoints);</span>
+    }
+
+    public ReputationAccount applyReputation(BigInteger delta) {
+<span class="nc" id="L31">        this.reputation = this.reputation.add(delta);</span>
+<span class="nc" id="L32">        return this;</span>
+    }
+
+    /** 开户：声誉 0，可用积分 = initialPoints（教师 1000 / 学生 0），冻结 0。 */
+    public static ReputationAccount open(Long userId, int initialPoints) {
+<span class="fc" id="L37">        Objects.requireNonNull(userId, &quot;userId must not be null&quot;);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (initialPoints &lt; 0) {</span>
+<span class="fc" id="L39">            throw new BusinessRuleException(&quot;REP-1006&quot;, &quot;初始积分不能为负&quot;);</span>
+        }
+<span class="fc" id="L41">        return new ReputationAccount(userId, BigInteger.ZERO, initialPoints, 0);</span>
+    }
+
+    public void freezePoints(int val) {
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (val &lt; 0) {</span>
+<span class="nc" id="L46">            throw new BusinessRuleException(&quot;POINT_FROZEN_INVALID&quot;, &quot;冻结数量不能为负&quot;);</span>
+        }
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (availablePoints &lt; val) {</span>
+<span class="fc" id="L49">            throw new BusinessRuleException(&quot;POINT_FROZEN_NOT_ENOUGH&quot;, &quot;可用积分不足，无法冻结&quot;);</span>
+        }
+<span class="fc" id="L51">        availablePoints -= val;</span>
+<span class="fc" id="L52">        frozenPoints += val;</span>
+<span class="fc" id="L53">    }</span>
+
+    public void spendFrozen(int val) {
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (val &lt; 0) {</span>
+<span class="nc" id="L57">            throw new BusinessRuleException(&quot;POINT_SPEND_INVALID&quot;, &quot;消耗数量不能为负&quot;);</span>
+        }
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (frozenPoints &lt; val) {</span>
+<span class="nc" id="L60">            throw new BusinessRuleException(&quot;POINT_SPEND_NOT_ENOUGH&quot;, &quot;冻结积分不足，无法消耗&quot;);</span>
+        }
+<span class="fc" id="L62">        frozenPoints -= val;</span>
+<span class="fc" id="L63">    }</span>
+
+    public void refundFrozen(int val) {
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (val &lt; 0) {</span>
+<span class="nc" id="L67">            throw new BusinessRuleException(&quot;POINT_REFUND_INVALID&quot;, &quot;退回数量不能为负&quot;);</span>
+        }
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (frozenPoints &lt; val) {</span>
+<span class="nc" id="L70">            throw new BusinessRuleException(&quot;POINT_REFUND_NOT_ENOUGH&quot;, &quot;冻结积分不足，无法退回&quot;);</span>
+        }
+<span class="fc" id="L72">        frozenPoints -= val;</span>
+<span class="fc" id="L73">        availablePoints += val;</span>
+<span class="fc" id="L74">    }</span>
+
+    public Long userId() {
+<span class="fc" id="L77">        return userId;</span>
+    }
+
+    public BigInteger reputation() {
+<span class="fc" id="L81">        return reputation;</span>
+    }
+
+    public int availablePoints() {
+<span class="fc" id="L85">        return availablePoints;</span>
+    }
+
+    public int frozenPoints() {
+<span class="fc" id="L89">        return frozenPoints;</span>
+    }
+
+    public Long getUserId() {
+<span class="nc" id="L93">        return userId;</span>
+    }
+
+    public BigInteger getReputation() {
+<span class="nc" id="L97">        return reputation;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
