@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReputationRulebook.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.domain</a> &gt; <span class="el_source">ReputationRulebook.java</span></div><h1>ReputationRulebook.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.domain;
+
+import java.math.BigInteger;
+
+<span class="nc" id="L5">public class ReputationRulebook {</span>
+
+    // 投票增量：newEffect - oldEffect
+    public static int voteDelta(int oldValue, int newValue) {
+<span class="fc" id="L9">        return effect(newValue) - effect(oldValue);</span>
+    }
+
+    private static int effect(int vote) {
+<span class="fc bfc" id="L13" title="All 3 branches covered.">        return switch (vote) {</span>
+<span class="fc" id="L14">            case 1 -&gt; 10;</span>
+<span class="fc" id="L15">            case -1 -&gt; -2;</span>
+<span class="fc" id="L16">            default -&gt; 0;</span>
+        };
+    }
+
+    public static long acceptedDelta(long authorId, long questionOwnerId) {
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (authorId == questionOwnerId) {</span>
+<span class="fc" id="L22">            return 0;</span>
+        }
+<span class="fc" id="L24">        return 15;</span>
+    }
+
+    public static BigInteger applyDailyCap(BigInteger incoming, BigInteger alreadyGained) {
+        // 负数扣分直接放行，不做上限控制
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (incoming.compareTo(BigInteger.ZERO) &lt; 0) {</span>
+<span class="fc" id="L30">            return incoming;</span>
+        }
+<span class="fc" id="L32">        BigInteger cap = BigInteger.valueOf(200);</span>
+<span class="fc" id="L33">        BigInteger remain = cap.subtract(alreadyGained);</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (remain.compareTo(BigInteger.ZERO) &lt;= 0) {</span>
+<span class="fc" id="L35">            return BigInteger.ZERO;</span>
+        }
+<span class="fc" id="L37">        return incoming.min(remain);</span>
+    }
+
+    public static int initialPoints(boolean isTeacher) {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        return isTeacher ? 1000 : 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

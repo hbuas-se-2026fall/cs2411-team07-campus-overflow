@@ -123,7 +123,7 @@ class CampusOverflowFlowIT {
         mvc.perform(put("/api/v1/votes").session(gang).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"QUESTION\",\"targetId\":" + questionId + ",\"value\":1}"))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.code").value("QA-1015"));
+                .andExpect(jsonPath("$.code").value("QA-0303"));
     }
 
     @Test
