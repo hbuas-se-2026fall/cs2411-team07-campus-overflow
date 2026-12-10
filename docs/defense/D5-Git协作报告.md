@@ -66,19 +66,19 @@
 
 | 成员（GitHub 账号） | 提交数（不含合并） | 合并的 PR 数 | 参与 Review 的 PR 数 | 有实质意见的 Review 数 | 关闭的 Issue 数 | 主要负责的模块 / 目录 |
 | --- | --- | --- | --- | --- | --- | --- |
-| honor0205 | 21 | 11 | 5 | 待逐条核定 | 1 | 文档、CI、Scrum 记录（#65–#68、#75、#83、#84、#91） |
 | yuanyuan1108 / its-yuanyuan（同一邮箱） | 28 | 10 | 4 | 待逐条核定 | 0 | 应用层服务（Q&A、Reputation、Discovery 查询与命令） |
+| honor0205 | 24 | 11 | 5 | 待逐条核定 | 1 | 文档、CI、Scrum 记录（#65–#68、#75、#83、#84、#91） |
 | qiyuuuu0306 | 17 | 10 | 0 | 0 | 1 | 领域层（Q&A、Reputation、Discovery 领域模型与规则） |
-| yangmeizi666 | 3 | 5 | 7 | 待逐条核定 | 0 | 需求与验收、发版（#49、#69、#92）、交付文档 |
-| 未配置身份（`你的代号名字`） | 9 | — | — | — | — | 早期提交，作者信息未配置，已在第八节说明 |
+| yangmeizi666 | 15 | 5 | 7 | 待逐条核定 | 0 | 需求与验收、发版（#49、#69、#92）、交付文档 |
 
 **口径说明**：
 
-1. 提交数来自 `git shortlog -sne --no-merges develop`，`its-yuanyuan` 与 `yuanyuan1108` 使用同一邮箱 `1589581667@qq.com`，合并计为 28。
+1. 提交数取自 Insights → Contributors（图 S10），四人合计 **84 次**；`its-yuanyuan` 与 `yuanyuan1108` 使用同一邮箱 `1589581667@qq.com`，合并计为 28。
 2. 合并 PR 数来自 `gh pr list --state merged`，按作者登录名统计，合计 36。
 3. Review 数来自 `gh api .../pulls/{n}/reviews`，**包含 Approve 与 Comment**；"有实质意见"需逐条查看 review 正文，本表不臆测。
 4. 关闭 Issue 数仅统计**设置了 Assignee 并关闭**的 Issue；其余 42 个已关闭 Issue 未设 Assignee，故不归属到个人。
 5. 代码行数只作参考：`docs` 类 PR 含表格与报告，`release` PR 包含合并汇总，均会显著放大行数。
+6. 另有 9 个早期提交未配置 Git 用户名（显示为 `你的代号名字`），GitHub 未将其归属到任何成员，故不计入上表，已在第八节复盘。
 
 ---
 
@@ -113,7 +113,7 @@ git log --no-merges --date=short --pretty=format:'%ad' develop | sort | uniq -c
 
 > 说明：PR #67 的具体评审人账号未在 API 聚合结果中单独区分，故记为"团队成员"；答辩前可打开 PR 页面补全该列。
 
-> 📷 **【截图 S12】待补**：PR #75 或 #67 的 Files changed + Review 对话页
+> ![图 S12](D5-images/S12_PR75评审对话.png)
 
 ---
 
@@ -129,12 +129,13 @@ git log --no-merges --date=short --pretty=format:'%ad' develop | sort | uniq -c
 | W48 | 11-23 ~ 11-29 | 5 |
 | W49 | 11-30 ~ 12-06 | 10 |
 | W50 | 12-07 ~ 12-13 | 21 |
+| **合计** | 8 周 | **84**（含 6 次合并提交） |
 
 **分析**：8 周均有提交，不存在整周空档。W46–W47 处于 Sprint 1 收尾与 Sprint 2 启动期，提交量偏低，与当期的合并冲突和多轮返工有关（见第八节）。W50 的 21 次集中在交付周，包含文档与测试补充，属于正常的收尾高峰。
 
-> 📷 **【截图 S10】待补**：Insights → Contributors（成员提交占比）
-> 📷 **【截图 S11】待补**：Insights → Commit activity（每周提交柱状图）
-> 📷 **【截图 S14】待补**：Branches 页面（26 个远程分支）
+> ![图 S10](D5-images/S10_Contributors.png)
+> ![图 S11](D5-images/S11_CommitActivity.png)
+> ![图 S14](D5-images/S14_Branches列表.png)
 
 ---
 
@@ -158,4 +159,4 @@ git log --no-merges --date=short --pretty=format:'%ad' develop | sort | uniq -c
 
 **另一处过程问题**：早期 9 个提交的作者信息未配置（显示为"你的代号名字 / 你GitHub上的noreply隐私邮箱"），导致 `git shortlog` 无法归属到个人。已在组内通知配置 `user.email` 与 GitHub 一致，新提交均已正确归属。
 
-> 📷 **【截图 S13】待补**：一次合并冲突解决界面，或 CI 红灯转绿的一次运行记录
+> ![图 S13](D5-images/S13_PR67回滚复盘.png)
