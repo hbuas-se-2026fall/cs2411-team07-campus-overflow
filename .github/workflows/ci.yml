@@ -58,7 +58,7 @@ jobs:
           cache: maven
 
       - name: Run CampusOverflowFlowIT against real MySQL and Redis
-        run: mvn -B -f backend/pom.xml verify -pl co-bootstrap -am -Dspring-boot.repackage.skip=true
+        run: mvn -B -f backend/pom.xml verify -pl co-bootstrap -am
 
       - name: Upload integration test reports
         if: always()

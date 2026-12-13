@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BadgePolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.domain</a> &gt; <span class="el_source">BadgePolicy.java</span></div><h1>BadgePolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.domain;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/** 徽章授予规则（纯函数，易于测试与扩展）。里程碑是累积的：达标即授予对应徽章。 */
+public final class BadgePolicy {
+
+    public static final long FIRST_ACCEPTED_AT = 1;
+    public static final long HELPER_10_AT = 10;
+    public static final int REPUTATION_100_AT = 100;
+    public static final int REPUTATION_1000_AT = 1000;
+
+    private BadgePolicy() {
+    }
+
+    public static Set&lt;BadgeType&gt; forAcceptedCount(long acceptedCount) {
+<span class="fc" id="L18">        Set&lt;BadgeType&gt; badges = EnumSet.noneOf(BadgeType.class);</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (acceptedCount &gt;= FIRST_ACCEPTED_AT) {</span>
+<span class="fc" id="L20">            badges.add(BadgeType.FIRST_ACCEPTED);</span>
+        }
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        if (acceptedCount &gt;= HELPER_10_AT) {</span>
+<span class="fc" id="L23">            badges.add(BadgeType.HELPER_10);</span>
+        }
+<span class="fc" id="L25">        return badges;</span>
+    }
+
+    public static Set&lt;BadgeType&gt; forReputation(int reputation) {
+<span class="fc" id="L29">        Set&lt;BadgeType&gt; badges = EnumSet.noneOf(BadgeType.class);</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (reputation &gt;= REPUTATION_100_AT) {</span>
+<span class="fc" id="L31">            badges.add(BadgeType.REPUTATION_100);</span>
+        }
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (reputation &gt;= REPUTATION_1000_AT) {</span>
+<span class="nc" id="L34">            badges.add(BadgeType.REPUTATION_1000);</span>
+        }
+<span class="fc" id="L36">        return badges;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
