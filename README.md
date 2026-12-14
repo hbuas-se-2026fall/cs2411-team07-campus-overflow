@@ -1,145 +1,152 @@
-# CampusOverflow · 学生初始框架（Java / Spring Boot 3）
+# CampusOverflow 校园问答平台
 
-这是《软件工程》贯穿项目的**起始代码**。整体骨架、构建脚本、部署与 CI 已经就位，
-**四个限界上下文中的 Identity（身份与认证）是完整的参考实现**，其余三个上下文的核心业务留给你们按 Sprint 实现。
+> 《软件工程》课程贯穿项目 · 团队编号 cs2411-team07
+> 校园版 Stack Overflow：学生按课程与技术标签提问、回答、投票与采纳，让课程问题可检索、可沉淀。
 
-现在克隆下来直接跑 `mvn test`，你会看到**大量失败的测试**——这不是环境坏了，这是你们这学期的需求说明书。
+## 1. 项目简介
 
-## 1. 五分钟跑起来
+CampusOverflow 面向高校师生，提供课程问答社区。系统按四个限界上下文组织：
+
+| 上下文 | 职责 |
+| --- | --- |
+| Identity 身份与课程 | 注册登录、校园身份认证、教职工账号、角色、课程与课程成员 |
+| Q&A 问答 | 问题、回答、评论、投票、采纳、教师认证、软删除、问题列表与详情 |
+| Reputation 声誉与激励 | 声誉账本、投票/采纳计分、徽章、悬赏、排行榜、对账 |
+| Discovery 内容发现 | 搜索投影、中文全文检索、相关问题推荐、@ 提及与站内通知 |
+
+架构采用模块化单体 + 六边形分层，跨上下文只经 `*-api` 发布语言或集成事件通信。
+
+## 2. 技术栈
+
+| 层次 | 技术 |
+| --- | --- |
+| 后端 | Java 21 · Spring Boot 3.4 · Spring Security（Redis 会话 + CSRF） |
+| 数据库 | MySQL 8（utf8mb4、ngram 全文索引、Flyway 迁移） |
+| 缓存/会话 | Redis 7 + Spring Session |
+| 前端 | React 18 · React Router 6 · TypeScript 5 · Vite 5 |
+| 测试 | JUnit 5 · AssertJ · ArchUnit · JaCoCo · Testcontainers · Awaitility |
+| 交付 | Docker Compose · Nginx · Prometheus · Grafana · GitHub Actions |
+
+## 3. 一键启动（答辩演示）
 
 ```bash
-# 1) 起中间件（需要 Docker）
-docker compose -f deploy/docker-compose.yml up -d mysql redis
-
-# 2) 编译并跑测试（第一次会红，这是预期的）
-cd backend && mvn clean test
-
-# 3) 启动后端（dev profile，不要加 demo，因为演示数据依赖尚未实现的业务代码）
-mvn spring-boot:run -pl co-bootstrap -Dspring-boot.run.profiles=dev
-
-# 4) 启动前端
-cd ../frontend && npm install && npm run dev      # http://localhost:5173
+git clone https://github.com/hbuas-se-2026fall/cs2411-team07-campus-overflow.git
+cd cs2411-team07-campus-overflow
+git checkout v1.0-final
+docker compose -f deploy/docker-compose.yml up -d --build
 ```
 
-接口文档：http://localhost:8080/swagger-ui.html
+启动后访问：
 
-## 2. 已经给你们的 vs 需要你们写的
-
-| 已提供（读懂它，不要重写） | 需要你们实现 |
+| 服务 | 地址 |
 | --- | --- |
-| 27 个 Maven 模块的骨架与依赖关系 | Q&A、Reputation、Discovery 三个上下文的**领域层**（聚合、值对象、业务规则） |
-| `co-shared-kernel`：领域异常、Actor、事件契约、分页 | 上述三个上下文的**应用层**（用例编排、事务边界、事件发布） |
-| **Identity 上下文完整实现**（注册、登录、课程、角色）——当作范例 | 前端页面的功能增强（见第 6 节） |
-| 所有 `*-api` 发布语言、所有基础设施适配器（JPA / Redis / JDBC）与 REST 控制器 | 你们自己补充的单元测试（领域层覆盖率要求见第 5 节） |
-| 安全链、发件箱中继、全局异常处理、Flyway 迁移、Docker、CI | |
-| **107 个 `TODO` 方法与 38 个随之失败的测试**（领域测试 + 应用层用例测试 + 端到端集成测试） | |
+| 前端应用 | http://localhost |
+| 后端接口 | http://localhost:8080 |
+| Swagger 文档 | http://localhost:8080/swagger-ui.html |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
 
-> 为什么基础设施是给好的？因为本课程要考察的是**领域建模与架构约束**，而不是 JPA 映射的熟练度。
-> 你只要把领域方法写对，适配器就能正常工作。
+> Compose 默认以 `prod,demo` profile 启动，会自动导入 20 个演示问题。正式环境请去掉 `demo`。
+> MySQL 映射到宿主机 `3307`，账号 `campus`，默认密码 `campus_dev_pwd`（可通过 `.env` 覆盖）。
 
-## 3. 怎么开始：跟着测试走
+## 4. 本地开发
 
-1. 打开 `docs/学生任务清单.md`，里面列出了全部 107 个 `TODO` 方法及其所在文件。
-2. 从 Q&A 的领域层开始：`co-qa/co-qa-domain/src/test/java/.../QuestionTest.java` 就是规格说明。
-3. 运行单个测试类：`mvn test -pl co-qa/co-qa-domain -Dtest=QuestionTest`
-4. 红 → 绿 → 重构，逐个把测试变绿；再写应用层，让 `AnswerAndVoteServiceTest` 变绿。
-5. 三个上下文都绿之后，跑 `mvn verify`（需要 Docker），端到端集成测试会验证“提问 → 回答 → 采纳 → 声誉 → 搜索 → 通知”整条链路。
-
-**允许你们增加方法、增加类、增加测试**，但**不要修改已有测试的断言**——那相当于改需求；
-如果你确信某条测试与文档矛盾，在 PR 里说明并与教师确认。
-
-## 4. Sprint 与任务对应
-
-| Sprint | 周次 | 目标 | 对应任务 |
-| --- | --- | --- | --- |
-| S0 | 1–2 | 跑通环境、读懂 Identity 参考实现与架构文档 | 无编码任务；提交环境验证截图与架构理解笔记 |
-| S1 | 3–6 | 身份与课程：读懂并**扩展** Identity（如选课审批、个人资料） | 在 Identity 上下文中自行设计增量需求 |
-| S2 | 7–10 | 问答核心：Q&A 上下文全部 TODO | `docs/学生任务清单.md` 中标记 **S2** 的 36 个方法 |
-| S3 | 11–13 | 声誉与发现：Reputation + Discovery 上下文全部 TODO | 标记 **S3** 的 71 个方法 |
-| S4 | 14–15 | 打磨：性能、可观测性、前端体验、演示准备 | 第 6 节的增强任务 + 压测与指标 |
-
-## 5. 验收门槛（对应课程考核）
-
-| 项目 | 要求 | 如何自检 |
-| --- | --- | --- |
-| 单元测试 | 全部通过 | `mvn test` |
-| 领域层覆盖率 | ≥ 70%（把 `backend/pom.xml` 中的 `domain.coverage.minimum` 从 `0` 改成 `0.70` 后仍能通过） | `mvn verify` |
-| 架构约束 | ArchUnit 全部通过（领域层零框架依赖、跨上下文只经 api、无环、实体表名前缀） | `mvn test -pl co-bootstrap -Dtest=ArchitectureTest` |
-| 集成测试 | 端到端链路通过 | `mvn verify`（需要 Docker） |
-| 前端 | 类型检查与构建通过 | `cd frontend && npm run typecheck && npm run build` |
-| 流水线 | GitHub Actions 全绿 | 推送后看 Actions 页 |
-
-**不要为了让测试通过而删测试或放宽断言**——CI 的历史记录会保留每一次改动，这属于学术诚信范畴。
-
-## 6. 前端增强任务（S4 建议）
-
-前端已提供可运行的骨架（登录/注册、问题列表与搜索、详情页投票与采纳、提问、排行榜、通知）。建议自行完成：
-
-- 分页与无限滚动、加载骨架屏与错误重试；
-- Markdown 实时预览与代码高亮；
-- 悬赏发起对话框（当前是 `prompt()` 占位）、悬赏倒计时展示；
-- 通知红点的实时刷新（当前是 30 秒轮询，可改 SSE）；
-- 移动端适配与可访问性（键盘操作、对比度）。
-
-## 7. 你必须先读的三份材料
-
-1. `docs/adr/`：8 条架构决策记录——**为什么**这样设计比代码本身更重要；
-2. 《CampusOverflow 软件架构设计文档（arc42）》：第 5 章构建块视图、第 6 章运行时视图、第 10 章质量场景；
-3. `docs/错误码.md`：错误码分段与 HTTP 状态映射，实现领域异常时必须遵守。
-
-## 8. 常见坑
-
-| 现象 | 原因 |
-| --- | --- |
-| `UnsupportedOperationException: TODO(S2)...` | 正常，说明这个方法还没实现 |
-| 声誉不变化 | 声誉是异步结算的：事件先落 `outbox_event`，由中继投递；检查 `last_error` 字段 |
-| 中文搜索没结果 | 必须用 compose 里的 MySQL（已配置 `ngram_token_size=2`），自建库请对照参数 |
-| 事件重复导致加分两次 | 消费端必须幂等：账本唯一键 `(event_id, user_id, reason)` 或 `processed_event` 表 |
-| 提交后 CI 红 | 先本地跑 `mvn verify`，再推送；不要把红的分支合并到 `main` |
-
-markdown
-## 开发者须知
-
-> 本部分面向项目开发人员，说明本地开发环境启动、教师/管理员测试账号获取注意事项。
-
-### ⚠️ 重要提示
-`demo` profile 依赖尚未实现的悬赏相关业务逻辑，**Sprint 2 结束之前禁止使用 demo 配置文件启动项目**，仅使用 `dev` 配置进行本地开发调试。
-
-### Sprint‑0 本地环境启动步骤
-1. 启动 Docker 中间件 MySQL、Redis
-```shell
+```bash
+# 1) 只起中间件
 docker compose -f deploy/docker-compose.yml up -d mysql redis
-启动后端（dev 环境）
-shell
+
+# 2) 启动后端（dev profile）
 cd backend
 mvn spring-boot:run -pl co-bootstrap -Dspring-boot.run.profiles=dev
-启动前端
-shell
-cd frontend
-npm install
-npm run dev
-访问地址
-前端应用：http://localhost:5173
-Swagger API 接口文档：http://localhost:8080/swagger-ui.html
-获取教师 / 管理员测试账号
-开发阶段没有预置演示账号，需要先注册普通学生账号，再通过数据库 SQL 修改角色权限。
-修改角色完成后必须退出账号并重新登录，用户身份信息缓存在 Redis 会话中，不重新登录权限不会生效。
-在前端注册一个普通账号，记下该账号的 username（示例：t2001、admin01）。
-进入 MySQL 容器命令行：
-shell
-docker exec -it co-mysql mysql -ucampus -pcampus123 campus_overflow
-执行 SQL 语句提升账号角色：
-sql
--- 将账号设置为【教师】，标记校园身份已认证
-UPDATE id_user SET role = 'TEACHER', verified = TRUE WHERE username = 't2001';
 
--- 将账号设置为【超级管理员】，标记校园身份已认证
-UPDATE id_user SET role = 'ADMIN', verified = TRUE WHERE username = 'admin01';
-角色字段说明
-表格
-role 取值	角色说明
-STUDENT	普通学生（注册默认角色）
-TEACHER	教师，可创建课程、发起悬赏
-TA	课程助教
-ADMIN	超级管理员，拥有全部后台管理权限
-verified：校园身份认证标记，TRUE 代表账号已通过校园身份认证。
+# 3) 启动前端
+cd ../frontend
+npm install
+npm run dev          # http://localhost:5173
+```
+
+## 5. 测试账号
+
+`demo` profile 启动后自动创建以下账号，密码统一为 `Campus2026`：
+
+| 角色 | 用户名 | 姓名 | 说明 |
+| --- | --- | --- | --- |
+| 管理员 | `admin01` | 系统管理员 | 认证学生、创建教职工、查看对账 |
+| 教师 | `T2001` | 王老师 | 课程管理者，可认证回答、发起悬赏 |
+| 助教 | `TA3001` | 李助教 | 课程助教 |
+| 学生 A | `2023001` | 小明 | 提问者 |
+| 学生 B | `2023002` | 小红 | 回答者 |
+| 学生 C | `2023003` | 小刚 | 提问与投票 |
+
+演示数据包含 20 个问题、16 个标签，覆盖“提问→回答→投票→评论→认证→采纳→悬赏→通知”全链路。
+
+## 6. 测试与质量门禁
+
+```bash
+# 后端：单元测试 + 领域覆盖率门禁（≥70%）+ ArchUnit + 端到端集成测试（需 Docker）
+cd backend && mvn verify
+
+# 仅架构测试
+mvn test -pl co-bootstrap -Dtest=ArchitectureTest
+
+# 前端：类型检查与构建
+cd frontend && npm run typecheck && npm run build
+```
+
+| 门禁 | 要求 | 当前状态 |
+| --- | --- | --- |
+| 领域层行覆盖率 | ≥ 70% | 71%–91%（四个上下文） |
+| ArchUnit 架构约束 | 全部通过 | 通过 |
+| 单元测试 | 全部通过 | 132 个用例通过 |
+| 端到端集成测试 | 链路全绿 | 通过（Testcontainers） |
+| 前端类型检查与构建 | 通过 | 通过 |
+| CI 流水线 | PR 与 develop 均绿 | 通过 |
+
+## 7. 目录结构
+
+```
+backend/
+├── co-shared-kernel/       共享内核：异常、Guard、Actor、事件契约、分页
+├── co-identity/            身份与课程（5 层）
+├── co-qa/                  问答（5 层）
+├── co-reputation/          声誉与激励（5 层）
+├── co-discovery/           内容发现（5 层）
+└── co-bootstrap/           启动装配、安全链、发件箱、演示数据、集成测试
+frontend/src/               pages / components / hooks / api
+deploy/                     docker-compose、Dockerfile、nginx、prometheus
+docs/                       adr / ddd / scrum / defense / reports / final
+```
+
+## 8. 团队分工
+
+| 姓名 | Scrum 角色 | 主要职责 |
+| --- | --- | --- |
+| 杨梅子 | 产品负责人（PO） | 产品待办列表、优先级排序、验收标准、发版与答辩材料 |
+| 巩晓荣 | Scrum Master（SM） | 过程记录、站会与回顾、CI 健康度、协作规范 |
+| 赵清媛 | 开发者 A | 问答与前端模块 |
+| 陈雨洁 | 开发者 B | 投票、评论、声誉与发现模块 |
+
+各 Sprint 的角色与任务认领详见 `docs/scrum/sprint-N.md`，个人贡献详见 `docs/defense/`。
+
+## 9. 文档索引
+
+| 文档 | 位置 |
+| --- | --- |
+| 产品待办列表 | [ProductBacklog.md](ProductBacklog.md) |
+| 架构决策记录（ADR） | [docs/adr/](docs/adr/) |
+| DDD 设计文档 | [docs/ddd/](docs/ddd/) |
+| Scrum 过程记录 | [docs/scrum/](docs/scrum/) |
+| 答辩材料 | [docs/defense/](docs/defense/) |
+| 测试报告与覆盖率 | [docs/reports/](docs/reports/) |
+| 演示脚本与用户手册 | [docs/final/](docs/final/) |
+| 错误码约定 | [docs/错误码.md](docs/错误码.md) |
+
+## 10. 常见问题
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| 声誉不变化 | 声誉异步结算：事件先落 `outbox_event`，由中继投递；检查 `last_error` |
+| 中文搜索没结果 | 必须使用 compose 中的 MySQL（已配置 `ngram_token_size=2`） |
+| 事件重复导致重复加分 | 消费端必须幂等：账本唯一键 `(event_id, user_id, reason)` 或 `processed_event` 表 |
+| 改了角色不生效 | 用户身份缓存在 Redis 会话中，需退出并重新登录 |
+| 本地 `mvn verify` 失败 | 确认 Docker 已启动（Testcontainers 需要） |
